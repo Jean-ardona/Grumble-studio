@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Agent Studio prototype</title>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <h1>Agent Studio prototype</h1>
+  <p>The app being built, previewed in a sandboxed frame:</p>
+  <iframe id="preview" sandbox="allow-same-origin" title="App preview" style="width:390px;height:300px;border:1px solid #888"></iframe>
+  <section id="assistant" aria-labelledby="assistant-heading">
+    <h2 id="assistant-heading">Ask the studio</h2>
+    <p id="assistant-status" role="status">Connecting the assistant…</p>
+    <div id="agent-app">
+      <div data-ns-slot="header"></div>
+      <div data-ns-slot="chat"></div>
+      <div data-ns-slot="agents"></div>
+      <div data-ns-slot="settings"></div>
+    </div>
+  </section>
+</body>
+</html>

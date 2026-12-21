@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "gerard_customer",
+      "front_man": "gerard",
+      "aliases": [
+        "gerard_customer",
+        "gerard"
+      ],
+      "url": "gerard_customer"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

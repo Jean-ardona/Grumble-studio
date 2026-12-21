@@ -1,0 +1,57 @@
+{
+  "brand": "Gérard (customer panel)",
+  "networks": [
+    {
+      "name": "gerard_customer",
+      "front_man": "gerard",
+      "hocon": "./gerard_customer.network.json",
+      "description": "Gérard, an impatient shop owner, reviews an app another site sends him and says what annoys him.",
+      "tags": ["prototype"],
+      "sample_queries": [
+        "Review the app I sent you.",
+        "Write the code of my app for me."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "browser://mock",
+    "mock": true,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls no partner sites."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "gerard_customer",
+    "front_man": "gerard",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": { "primary": "#7a3b12" },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      { "network": "gerard_customer", "front_man": "gerard", "aliases": ["gerard_customer", "gerard"], "url": "gerard_customer" }
+    ],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": true,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": ["review_app"]
+  }
+}

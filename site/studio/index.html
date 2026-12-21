@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grumble Studio</title>
+  <meta name="description" content="Describe an app. Let the customers grumble. A team of agents writes a one-page app, tests it in code and fixes it, in your browser.">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <h1>Grumble Studio</h1>
+      <p>Describe an app. Let the customers grumble. The studio is being set up: the build loop comes next.</p>
+    </header>
+
+    <section id="preview" class="card"></section>
+
+    <section id="assistant" class="card" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask the studio</h2>
+      <p id="assistant-status" role="status">Connecting the assistant…</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div data-ns-slot="chat"></div>
+        <div data-ns-slot="agents"></div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,62 @@
+{
+  "brand": "Grumble Studio",
+  "networks": [
+    {
+      "name": "grumble_studio",
+      "front_man": "studio_lead",
+      "hocon": "./grumble_studio.network.json",
+      "description": "Describe a one-page app; a small team of agents writes it, tests it in code and fixes it.",
+      "tags": ["agentified-website", "app-builder"],
+      "sample_queries": [
+        "A to-do list for my hardware shop's orders.",
+        "What can you build for me?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+    "mock": false,
+    "byok_router": "https://generativelanguage.googleapis.com/v1beta/openai"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "grumble_studio",
+    "front_man": "studio_lead",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": { "primary": "#2F5BEA" },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "grumble_studio",
+        "front_man": "studio_lead",
+        "aliases": ["grumble_studio", "studio_lead"],
+        "url": "grumble_studio"
+      }
+    ],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": ["get_project", "set_checks", "get_app", "write_app", "edit_app", "run_tests"]
+  }
+}

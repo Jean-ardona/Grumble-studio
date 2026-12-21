@@ -1,0 +1,144 @@
+/* Grumble Studio. Tokens from design.md "Visual design" and design/mockup.html.
+   Every colour is a token; components never hard-code one. */
+
+@font-face { font-family: "Jakarta"; src: url("fonts/plus-jakarta-sans-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Jakarta"; src: url("fonts/plus-jakarta-sans-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Jakarta"; src: url("fonts/plus-jakarta-sans-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Jakarta"; src: url("fonts/plus-jakarta-sans-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Jakarta"; src: url("fonts/plus-jakarta-sans-800.woff2") format("woff2"); font-weight: 800; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/jetbrains-mono-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+
+/* Light theme. Every text pair passes WCAG AA (4.5:1). */
+:root {
+  --bg: #F4F6FA;
+  --card: #FFFFFF;
+  --line: #EAECF0;
+  --ink: #0F172A;          /* 17.9:1 on white */
+  --ink-mid: #475467;      /* 7.0:1 on --soft */
+  --ink-soft: #667085;     /* 5.0:1 on white, 4.6:1 on --bg */
+  --blue: #2F5BEA;         /* white on it 5.5:1 */
+  --blue-text: #2F5BEA;
+  --blue-hover: #2850D4;
+  --blue-wash: #EEF3FF;
+  --blue-soft: #C9D6FF;
+  --ok: #067647;     --ok-wash: #ECFDF3;
+  --bad: #B42318;    --bad-wash: #FEF3F2;
+  --warn: #B54708;   --warn-wash: #FFFAEB;
+  --violet: #5925DC; --violet-wash: #F4F3FF;
+  --soft: #F2F4F7;
+  --subtle: #F9FAFB;
+  --stage-a: #F8FAFF; --stage-b: #E8EEFF; --frame-line: #D0D5DD;
+  --bar-b: #E4EBFF; --bar-hi: #7C9BFF;
+  --tip-bg: #0F172A; --tip-ink: #FFFFFF;
+  --float-ink: #98A2B3;
+
+  --radius: 20px;
+  --shadow: 0 1px 2px rgba(16,24,40,.04), 0 8px 24px -12px rgba(16,24,40,.10);
+  --control-h: 40px;
+  --control-h-sm: 32px;
+  --font: "Jakarta", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+
+/* Dark theme: follows the system unless the visitor picked light, or picked dark. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0B1020; --card: #121829; --line: #222B40;
+    --ink: #E6EAF2; --ink-mid: #B4BCCB; --ink-soft: #8C96A8;
+    --blue: #3B63F0; --blue-text: #8EA8FF; --blue-hover: #4C72FF; --blue-wash: #1B2547; --blue-soft: #3A4F99;
+    --ok: #47CD89; --ok-wash: #0E2A1E; --bad: #F97066; --bad-wash: #2C1517;
+    --warn: #FDB022; --warn-wash: #2A1E0B; --violet: #B9A6FF; --violet-wash: #211A3D;
+    --soft: #1A2135; --subtle: #161D2E;
+    --stage-a: #141B30; --stage-b: #0F1528; --frame-line: #2A3450;
+    --bar-b: #1B2547; --bar-hi: #5B7FFF; --tip-bg: #E6EAF2; --tip-ink: #0B1020;
+    --float-ink: #5D6884;
+    --shadow: 0 1px 2px rgba(0,0,0,.35), 0 10px 28px -14px rgba(0,0,0,.7);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0B1020; --card: #121829; --line: #222B40;
+  --ink: #E6EAF2; --ink-mid: #B4BCCB; --ink-soft: #8C96A8;
+  --blue: #3B63F0; --blue-text: #8EA8FF; --blue-hover: #4C72FF; --blue-wash: #1B2547; --blue-soft: #3A4F99;
+  --ok: #47CD89; --ok-wash: #0E2A1E; --bad: #F97066; --bad-wash: #2C1517;
+  --warn: #FDB022; --warn-wash: #2A1E0B; --violet: #B9A6FF; --violet-wash: #211A3D;
+  --soft: #1A2135; --subtle: #161D2E;
+  --stage-a: #141B30; --stage-b: #0F1528; --frame-line: #2A3450;
+  --bar-b: #1B2547; --bar-hi: #5B7FFF; --tip-bg: #E6EAF2; --tip-ink: #0B1020;
+  --float-ink: #5D6884;
+  --shadow: 0 1px 2px rgba(0,0,0,.35), 0 10px 28px -14px rgba(0,0,0,.7);
+  color-scheme: dark;
+}
+
+/* Base */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 15px/1.5 var(--font);
+}
+h1, h2, h3 { font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+a { color: var(--blue-text); }
+code, pre { font-family: var(--mono); }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+/* Temporary shell (task 2); task 10 builds the Start screen and Workspace. */
+.shell { max-width: 1120px; margin: 0 auto; padding: 40px 24px; display: grid; gap: 20px; }
+.shell > header p { color: var(--ink-soft); }
+#assistant { padding: 24px; }
+#assistant-status { color: var(--ink-mid); margin: 0 0 12px; }
+
+/* Shared components, from the mockup */
+[hidden] { display: none !important; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.mono { font-family: var(--mono); font-size: 12.5px; }
+.card { padding: 20px; }
+.card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+.card-head h2 { font-size: 16px; font-weight: 700; margin: 0; letter-spacing: -0.015em; }
+.card-head .sub { font-size: 13px; color: var(--ink-soft); }
+.card-head .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.seg { display: inline-flex; padding: 4px; background: var(--soft); border-radius: 999px; }
+.seg button { border: 0; background: transparent; height: 30px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--ink-mid); }
+.seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(16,24,40,.12); }
+
+/* Preview (task 6). The App lays out at its real size; .frame is scaled as a whole. */
+.stage { position: relative; border-radius: 14px; background: radial-gradient(120% 90% at 50% 0%, var(--stage-a), var(--stage-b)); border: 1px solid var(--line); padding: 28px 24px 40px; display: grid; place-items: center; overflow: hidden; }
+.stage-empty { margin: 40px 0; color: var(--ink-soft); }
+.fit { position: relative; }
+.frame { position: absolute; top: 0; left: 0; transform-origin: 0 0; display: flex; flex-direction: column; }
+.frame iframe { display: block; border: 0; background: #fff; }
+.frame.desktop { box-sizing: content-box; width: 1280px; border-radius: 14px; overflow: hidden; background: #fff; border: 1px solid var(--frame-line); box-shadow: 0 40px 80px -30px rgba(16,24,40,.35); }
+.chrome { box-sizing: border-box; height: 46px; flex: none; display: flex; align-items: center; gap: 9px; padding: 0 18px; background: var(--soft); border-bottom: 1px solid var(--line); }
+.chrome .d { width: 13px; height: 13px; border-radius: 50%; }
+.chrome .url { display: flex; align-items: center; gap: 8px; margin: 0 auto; width: 560px; height: 30px; padding: 0 14px; border-radius: 9px; background: var(--card); border: 1px solid var(--line); font-size: 14px; color: var(--ink-soft); }
+.frame.phone { box-sizing: border-box; width: 414px; height: 868px; padding: 12px; border-radius: 62px; background: #0B0F19; box-shadow: 0 40px 80px -30px rgba(16,24,40,.45), inset 0 0 0 2px #2A3142; }
+.frame.phone > * { background: #fff; }
+.status { position: relative; height: 47px; flex: none; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 30px 8px 36px; font: 600 16px system-ui; color: #0F172A; border-radius: 50px 50px 0 0; }
+.status .island { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 122px; height: 35px; border-radius: 20px; background: #000; }
+.status .sys { display: flex; gap: 6px; align-items: center; fill: currentColor; }
+.home { height: 34px; flex: none; display: grid; place-items: center; border-radius: 0 0 50px 50px; }
+.home i { width: 134px; height: 5px; border-radius: 3px; background: #0F172A; }
+.frame.desktop [data-only="phone"], .frame.phone [data-only="desktop"] { display: none; }
+.scale { position: absolute; right: 14px; bottom: 10px; color: var(--ink-soft); font-size: 11.5px; }
+.stats { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+.stat { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: var(--subtle); border: 1px solid var(--line); font-size: 13px; color: var(--ink-mid); }
+.stat b { color: var(--ink); }
+.app-errors { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--bad-wash); color: var(--bad); }
+.app-errors h3 { margin: 0 0 6px; font-size: 13px; font-weight: 700; letter-spacing: 0; }
+.app-errors ul { margin: 0; padding-left: 18px; }
+.app-errors li { overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

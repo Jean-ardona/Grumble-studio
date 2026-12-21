@@ -1,0 +1,669 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grumble Studio: design mockup v2</title>
+<script>
+  // Set the theme before the first paint, so the page never flashes the wrong colours.
+  (() => {
+    let t = null;
+    try { t = localStorage.getItem("grumble.theme"); } catch {}
+    const q = new URLSearchParams(location.search).get("theme");
+    if (q) t = q;
+    if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+  })();
+</script>
+<style>
+  /* Plus Jakarta Sans and JetBrains Mono, SIL Open Font License (fonts/OFL-*.txt). */
+  @font-face { font-family: "Jakarta"; src: url("fonts/plus-jakarta-sans-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "Jakarta"; src: url("fonts/plus-jakarta-sans-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+  @font-face { font-family: "Jakarta"; src: url("fonts/plus-jakarta-sans-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+  @font-face { font-family: "Jakarta"; src: url("fonts/plus-jakarta-sans-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+  @font-face { font-family: "Jakarta"; src: url("fonts/plus-jakarta-sans-800.woff2") format("woff2"); font-weight: 800; font-display: swap; }
+  @font-face { font-family: "JetBrains Mono"; src: url("fonts/jetbrains-mono-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+
+  :root {
+    /* Every text pair passes WCAG AA (4.5:1). */
+    --bg: #F4F6FA;
+    --card: #FFFFFF;
+    --line: #EAECF0;
+    --ink: #0F172A;          /* 17.9:1 on white */
+    --ink-soft: #667085;     /* 5.0:1 on white, 4.6:1 on bg */
+    --ink-mid: #475467;
+    --blue: #2F5BEA;         /* white on it 5.5:1 */
+    --blue-wash: #EEF3FF;
+    --blue-soft: #C9D6FF;
+    --ok: #067647;  --ok-wash: #ECFDF3;
+    --bad: #B42318; --bad-wash: #FEF3F2;
+    --warn: #B54708; --warn-wash: #FFFAEB;
+    --violet: #5925DC; --violet-wash: #F4F3FF;
+    --radius: 20px;
+    --shadow: 0 1px 2px rgba(16,24,40,.04), 0 8px 24px -12px rgba(16,24,40,.10);
+    --font: "Jakarta", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    --soft: #F2F4F7; --subtle: #F9FAFB;
+    --blue-text: #2F5BEA; --blue-hover: #2850D4;
+    --stage-a: #F8FAFF; --stage-b: #E8EEFF; --frame-line: #D0D5DD;
+    --bar-b: #E4EBFF; --bar-hi: #7C9BFF;
+    --tip-bg: #0F172A; --tip-ink: #FFFFFF;
+    --float-ink: #98A2B3;
+    color-scheme: light;
+  }
+  /* Dark theme: follows the system unless the visitor picked light or dark.
+     Every text pair here passes WCAG AA too. */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0B1020; --card: #121829; --line: #222B40;
+      --ink: #E6EAF2; --ink-mid: #B4BCCB; --ink-soft: #8C96A8;
+      --blue: #3B63F0; --blue-text: #8EA8FF; --blue-hover: #4C72FF; --blue-wash: #1B2547; --blue-soft: #3A4F99;
+      --ok: #47CD89; --ok-wash: #0E2A1E; --bad: #F97066; --bad-wash: #2C1517;
+      --warn: #FDB022; --warn-wash: #2A1E0B; --violet: #B9A6FF; --violet-wash: #211A3D;
+      --soft: #1A2135; --subtle: #161D2E;
+      --stage-a: #141B30; --stage-b: #0F1528; --frame-line: #2A3450;
+      --bar-b: #1B2547; --bar-hi: #5B7FFF; --tip-bg: #E6EAF2; --tip-ink: #0B1020;
+      --float-ink: #5D6884;
+      --shadow: 0 1px 2px rgba(0,0,0,.35), 0 10px 28px -14px rgba(0,0,0,.7);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0B1020; --card: #121829; --line: #222B40;
+    --ink: #E6EAF2; --ink-mid: #B4BCCB; --ink-soft: #8C96A8;
+    --blue: #3B63F0; --blue-text: #8EA8FF; --blue-hover: #4C72FF; --blue-wash: #1B2547; --blue-soft: #3A4F99;
+    --ok: #47CD89; --ok-wash: #0E2A1E; --bad: #F97066; --bad-wash: #2C1517;
+    --warn: #FDB022; --warn-wash: #2A1E0B; --violet: #B9A6FF; --violet-wash: #211A3D;
+    --soft: #1A2135; --subtle: #161D2E;
+    --stage-a: #141B30; --stage-b: #0F1528; --frame-line: #2A3450;
+    --bar-b: #1B2547; --bar-hi: #5B7FFF; --tip-bg: #E6EAF2; --tip-ink: #0B1020;
+    --float-ink: #5D6884;
+    --shadow: 0 1px 2px rgba(0,0,0,.35), 0 10px 28px -14px rgba(0,0,0,.7);
+    color-scheme: dark;
+  }
+  body.theme-ready { transition: background-color .25s ease, color .25s ease; }
+
+  /* ----- Floating icons behind the top of the Start screen ----- */
+  .floaters { position: absolute; left: 0; right: 0; top: 0; height: 900px; z-index: 0; pointer-events: none; overflow: hidden; }
+  .top, .start, .shell { position: relative; z-index: 1; }
+  .floater { position: absolute; display: grid; place-items: center; width: var(--s); height: var(--s); border-radius: calc(var(--s) * .3);
+             background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); opacity: .9;
+             transform: rotate(var(--r)); animation: drift var(--d) ease-in-out var(--delay) infinite alternate; }
+  .floater svg { width: 46%; height: 46%; fill: none; stroke: var(--c, var(--float-ink)); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .floater.say { width: auto; height: auto; padding: 8px 14px; border-radius: 4px 16px 16px 16px; font-size: 13px; font-weight: 700; color: var(--ink-mid); }
+  @keyframes drift {
+    from { transform: translate3d(0, 0, 0) rotate(var(--r)); }
+    to   { transform: translate3d(var(--x, 6px), -14px, 0) rotate(calc(var(--r) + 4deg)); }
+  }
+  @media (prefers-reduced-motion: reduce) { .floater { animation: none; } }
+  @media (max-width: 1180px) { .floater.edge-only { display: none; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--font); letter-spacing: 0.005em; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { margin: 0; letter-spacing: -0.015em; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--blue-soft); outline-offset: 2px; border-radius: 10px; }
+  [hidden] { display: none !important; }
+  .mono { font-family: var(--mono); font-size: 12.5px; }
+  .muted { color: var(--ink-soft); }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; }
+  .card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .card-head h2 { font-size: 16px; font-weight: 700; }
+  .card-head .sub { font-size: 13px; color: var(--ink-soft); }
+  .card-head .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+
+  .btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-weight: 600; font-size: 14px; }
+  .btn:hover { background: var(--subtle); }
+  .btn-primary { background: var(--blue); border-color: var(--blue-text); color: #fff; box-shadow: 0 6px 16px -6px rgba(47,91,234,.55); }
+  .btn-primary:hover { background: var(--blue-hover); }
+  .btn-sm { height: 32px; padding: 0 12px; font-size: 13px; }
+  .icon-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); display: grid; place-items: center; }
+  .seg { display: inline-flex; padding: 4px; background: var(--soft); border-radius: 999px; }
+  .seg button { border: 0; background: transparent; height: 30px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--ink-mid); }
+  .seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(16,24,40,.12); }
+
+  .chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .chip.ok { color: var(--ok); background: var(--ok-wash); }
+  .chip.bad { color: var(--bad); background: var(--bad-wash); }
+  .chip.warn { color: var(--warn); background: var(--warn-wash); }
+  .chip.blue { color: var(--blue-text); background: var(--blue-wash); }
+  .chip.grey { color: var(--ink-mid); background: var(--soft); }
+
+  /* ---------- top bar ---------- */
+  .top { display: flex; align-items: center; gap: 12px; padding: 18px 32px; }
+  .logo { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 16px 6px 6px; box-shadow: var(--shadow); font-weight: 700; text-decoration: none; color: inherit; }
+  .logo-mark { width: 32px; height: 32px; border-radius: 50%; background: var(--blue); display: grid; place-items: center; }
+  .top .right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .model { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px 6px 6px; }
+  .model .g { width: 28px; height: 28px; border-radius: 50%; background: var(--blue-wash); display: grid; place-items: center; font-weight: 800; color: var(--blue-text); font-size: 13px; }
+  .model b { display: block; font-size: 13px; line-height: 1.2; }
+  .model small { display: block; font-size: 11.5px; color: var(--ink-soft); line-height: 1.2; }
+
+  /* ---------- start ---------- */
+  .start { max-width: 1120px; margin: 0 auto; padding: 40px 32px 80px; }
+  .hero { text-align: center; max-width: 760px; margin: 24px auto 36px; }
+  .pill-note { display: inline-flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px 6px 6px; font-size: 13px; font-weight: 600; box-shadow: var(--shadow); }
+  .pill-note span { background: var(--blue-wash); color: var(--blue-text); border-radius: 999px; padding: 2px 8px; }
+  .hero h1 { font-size: clamp(40px, 5.4vw, 64px); line-height: 1.05; font-weight: 800; margin: 22px 0 16px; letter-spacing: -0.03em; }
+  .hero h1 .g { color: var(--blue-text); position: relative; white-space: nowrap; }
+  .hero h1 .g svg { position: absolute; left: 0; bottom: -10px; width: 100%; height: 14px; }
+  .hero p { font-size: 18px; color: var(--ink-soft); margin: 0 auto; max-width: 600px; text-wrap: balance; }
+
+  .composer-big { max-width: 760px; margin: 0 auto; padding: 10px; border-radius: 26px; }
+  .composer-big textarea { width: 100%; min-height: 92px; border: 0; resize: none; padding: 14px 16px 6px; font-size: 17px; background: transparent; outline: none; }
+  .composer-row { display: flex; align-items: center; gap: 8px; padding: 6px 6px 4px 10px; }
+  .composer-row .count { margin-left: auto; margin-right: 6px; }
+  .examples { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 18px auto 0; max-width: 760px; }
+  .ex { height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-size: 13.5px; font-weight: 500; color: var(--ink-mid); }
+  .ex:hover { border-color: var(--blue-soft); color: var(--blue-text); }
+  .privacy { text-align: center; font-size: 13px; color: var(--ink-soft); margin-top: 14px; }
+
+  .panel-title { display: flex; align-items: end; justify-content: space-between; margin: 64px 0 16px; }
+  .panel-title h2 { font-size: 22px; font-weight: 800; }
+  .panel-title p { margin: 4px 0 0; color: var(--ink-soft); }
+  .personas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .persona { display: flex; flex-direction: column; gap: 14px; transition: transform .2s ease, box-shadow .2s ease; }
+  .persona:hover { transform: translateY(-3px); }
+  .who { display: flex; align-items: center; gap: 12px; }
+  .who b { display: block; font-size: 15px; }
+  .who small { display: block; font-size: 12.5px; color: var(--ink-soft); }
+  .avatar { width: 44px; height: 44px; border-radius: 50%; flex: none; }
+  .quote { position: relative; background: var(--soft); border-radius: 4px 16px 16px 16px; padding: 12px 14px; font-size: 14px; color: var(--ink-mid); }
+  .persona .foot { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
+  .persona .host { font-family: var(--mono); font-size: 11.5px; color: var(--ink-soft); }
+
+  .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 16px; }
+  .how .card { display: flex; gap: 14px; align-items: flex-start; }
+  .how .n { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; flex: none; }
+  .how h3 { font-size: 15px; } .how p { margin: 4px 0 0; color: var(--ink-soft); font-size: 14px; }
+
+  /* ---------- workspace ---------- */
+  .shell { display: grid; grid-template-columns: 64px 1fr; gap: 20px; padding: 0 32px 120px; }
+  .rail { position: sticky; top: 20px; align-self: start; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow); }
+  .rail button { width: 46px; height: 46px; border-radius: 50%; border: 0; background: transparent; display: grid; place-items: center; color: var(--ink-soft); }
+  .rail button[aria-current="page"] { background: var(--blue); color: #fff; }
+  .rail hr { border: 0; border-top: 1px solid var(--line); margin: 6px 4px; }
+
+  .page-head { display: flex; align-items: flex-end; gap: 16px; margin: 8px 0 22px; }
+  .page-head h1 { font-size: 30px; font-weight: 800; }
+  .page-head p { margin: 6px 0 0; color: var(--ink-soft); }
+  .page-head .right { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+
+  .stepper { display: flex; align-items: center; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 4px; }
+  .step { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+  .step i { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 11px; background: var(--soft); }
+  .step.done { color: var(--ok); } .step.done i { background: var(--ok-wash); }
+  .step.now { background: var(--blue); color: #fff; } .step.now i { background: rgba(255,255,255,.22); }
+
+  .grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr); gap: 20px; }
+  .col { display: grid; gap: 20px; align-content: start; }
+
+  .stage { position: relative; border-radius: 14px; background: radial-gradient(120% 90% at 50% 0%, var(--stage-a), var(--stage-b)); border: 1px solid var(--line); padding: 28px 24px 40px; display: grid; place-items: center; overflow: hidden; }
+  .fit { position: relative; }
+  .frame { position: absolute; top: 0; left: 0; transform-origin: 0 0; display: flex; flex-direction: column; }
+  .frame iframe { display: block; border: 0; background: #fff; }
+  .frame.desktop { width: 1280px; border-radius: 14px; overflow: hidden; background: #fff; border: 1px solid var(--frame-line); box-shadow: 0 40px 80px -30px rgba(16,24,40,.35); }
+  .frame.desktop iframe { width: 1280px; height: 760px; }
+  .chrome { height: 46px; flex: none; display: flex; align-items: center; gap: 9px; padding: 0 18px; background: var(--soft); border-bottom: 1px solid var(--line); }
+  .chrome .d { width: 13px; height: 13px; border-radius: 50%; }
+  .chrome .url { display: flex; align-items: center; gap: 8px; margin: 0 auto; width: 560px; height: 30px; padding: 0 14px; border-radius: 9px; background: var(--card); border: 1px solid var(--line); font-size: 14px; color: var(--ink-soft); }
+  .frame.phone { width: 414px; height: 868px; padding: 12px; border-radius: 62px; background: #0B0F19; box-shadow: 0 40px 80px -30px rgba(16,24,40,.45), inset 0 0 0 2px #2A3142; }
+  .frame.phone > * { background: #fff; }
+  .frame.phone iframe { width: 390px; height: 763px; }
+  .status { position: relative; height: 47px; flex: none; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 30px 8px 36px; font: 600 16px system-ui; color: #0F172A; border-radius: 50px 50px 0 0; }
+  .status .island { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 122px; height: 35px; border-radius: 20px; background: #000; }
+  .status .sys { display: flex; gap: 6px; align-items: center; fill: currentColor; }
+  .home { height: 34px; flex: none; display: grid; place-items: center; border-radius: 0 0 50px 50px; }
+  .home i { width: 134px; height: 5px; border-radius: 3px; background: #0F172A; }
+  .frame.desktop [data-only="phone"], .frame.phone [data-only="desktop"] { display: none; }
+  .scale { position: absolute; right: 14px; bottom: 10px; color: var(--ink-soft); font-size: 11.5px; }
+  .gen h1 { font: 700 24px/1.2 system-ui, sans-serif; margin: 0 0 14px; letter-spacing: 0; }
+  .gen label { display: block; font: 600 15px system-ui; margin-bottom: 6px; }
+  .gen .row { display: flex; gap: 8px; margin-bottom: 16px; }
+  .gen input { flex: 1; min-width: 0; font: 16px system-ui; padding: 11px; border: 2px solid #555; border-radius: 8px; }
+  .gen .add { font: 700 16px system-ui; padding: 0 18px; border-radius: 8px; border: 0; background: #1D4ED8; color: #fff; min-height: 46px; }
+  .gen ul { list-style: none; padding: 0; margin: 0; }
+  .gen li { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 16px system-ui; padding: 11px 0; border-bottom: 1px solid #ddd; }
+  .gen li button { font: 15px system-ui; min-width: 44px; min-height: 44px; border: 1px solid #999; background: #fff; border-radius: 8px; }
+  .stats { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .stat { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: var(--subtle); border: 1px solid var(--line); font-size: 13px; color: var(--ink-mid); }
+  .stat b { color: var(--ink); }
+
+  .big { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+  .delta { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 700; color: var(--ok); background: var(--ok-wash); border-radius: 999px; padding: 2px 8px; }
+  .bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: end; height: 150px; margin-top: 18px; padding-top: 10px; border-top: 1px dashed var(--line); }
+  .bar { display: flex; flex-direction: column; align-items: center; gap: 8px; height: 100%; justify-content: flex-end; }
+  .bar .col-b { width: 100%; max-width: 58px; border-radius: 10px 10px 6px 6px; background: linear-gradient(180deg, var(--blue-soft), var(--bar-b)); border-top: 3px solid var(--blue); position: relative; }
+  .bar.now .col-b { background: linear-gradient(180deg, var(--bar-hi), var(--blue-soft)); }
+  .bar .col-b span { position: absolute; top: -26px; left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 700; background: var(--tip-bg); color: var(--tip-ink); border-radius: 6px; padding: 2px 6px; }
+  .bar small { font-size: 12px; color: var(--ink-soft); }
+
+  .mood { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: center; }
+  .ring { position: relative; width: 150px; height: 150px; }
+  .ring svg { transform: rotate(-90deg); }
+  .ring .mid { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+  .ring .mid b { display: block; font-size: 28px; font-weight: 800; line-height: 1; }
+  .ring .mid small { font-size: 12px; color: var(--ink-soft); }
+  .mood ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .mood li { display: flex; align-items: center; gap: 10px; font-size: 13.5px; }
+  .mood li .avatar { width: 28px; height: 28px; }
+  .mood li .chip { margin-left: auto; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); padding: 0 12px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 13px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  td .kind { font-size: 12px; color: var(--ink-soft); }
+  .detail { margin-top: 8px; background: var(--bad-wash); border-radius: 10px; padding: 10px 12px; display: grid; grid-template-columns: 70px 1fr; gap: 3px 10px; font-size: 12.5px; }
+  .detail dt { font-weight: 700; color: var(--bad); } .detail dd { margin: 0; font-family: var(--mono); font-size: 12px; color: var(--ink-mid); }
+
+  .grumble .who { margin-bottom: 14px; }
+  .grumble .bubble { background: var(--blue-wash); color: var(--ink); border-radius: 4px 18px 18px 18px; padding: 14px 16px; font-size: 15px; line-height: 1.5; }
+  .verdict { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; letter-spacing: .06em; color: var(--bad); border: 1.5px solid currentColor; border-radius: 8px; padding: 3px 8px; transform: rotate(4deg); }
+  .evidence { display: grid; gap: 8px; margin-top: 14px; }
+  .ev { display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--ink-mid); }
+  .ev code { font-family: var(--mono); font-size: 11.5px; background: var(--soft); border-radius: 6px; padding: 2px 7px; color: var(--ink); }
+  .consent-note { display: flex; gap: 8px; align-items: center; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--ink-soft); }
+
+  .team { display: grid; gap: 4px; }
+  .agent { display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; padding: 10px; border-radius: 14px; }
+  .agent.active { background: var(--blue-wash); }
+  .agent .ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 14px; }
+  .agent b { display: block; font-size: 14px; }
+  .agent small { display: block; font-size: 12.5px; color: var(--ink-soft); }
+  .dots { display: inline-flex; gap: 3px; margin-left: 2px; }
+  .dots i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; animation: blink 1.2s infinite; }
+  .dots i:nth-child(2) { animation-delay: .2s; } .dots i:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .dots i { animation: none; } .persona:hover { transform: none; } }
+
+  .ask { position: fixed; left: calc(50% + 42px); bottom: 20px; transform: translateX(-50%); width: min(720px, calc(100% - 180px)); display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 16px 40px -16px rgba(16,24,40,.25); z-index: 5; }
+  .ask input { flex: 1; border: 0; outline: none; background: transparent; font-size: 15px; height: 40px; }
+
+  .switcher { position: fixed; right: 18px; bottom: 20px; z-index: 6; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #0F172A; box-shadow: 0 0 0 1px rgba(255,255,255,.12); }
+  .switcher button { border: 0; background: transparent; color: #fff; height: 32px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  .switcher button[aria-pressed="true"] { background: #fff; color: #0F172A; }
+
+  @media (max-width: 1180px) {
+    .grid { grid-template-columns: 1fr; }
+    .personas { grid-template-columns: repeat(2, 1fr); }
+    .how { grid-template-columns: 1fr; }
+    .shell { grid-template-columns: 1fr; } .rail { display: none; }
+    .ask { left: 50%; width: calc(100% - 32px); }
+    .page-head { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Persona avatars, drawn once and reused. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="av-gerard" viewBox="0 0 44 44"><circle cx="22" cy="22" r="22" fill="#FFE7B3"/><path d="M12 17l7 2.5M32 17l-7 2.5" stroke="#0F172A" stroke-width="2.4" stroke-linecap="round"/><circle cx="16.5" cy="22" r="2" fill="#0F172A"/><circle cx="27.5" cy="22" r="2" fill="#0F172A"/><path d="M15 31q7-5 14 0" fill="none" stroke="#0F172A" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="av-margaret" viewBox="0 0 44 44"><circle cx="22" cy="22" r="22" fill="#DCFAE6"/><circle cx="16" cy="21" r="5" fill="none" stroke="#0F172A" stroke-width="2.2"/><circle cx="28" cy="21" r="5" fill="none" stroke="#0F172A" stroke-width="2.2"/><path d="M21 21h2" stroke="#0F172A" stroke-width="2.2"/><path d="M17 31q5 2.5 10 0" fill="none" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="av-amina" viewBox="0 0 44 44"><circle cx="22" cy="22" r="22" fill="#EBE9FE"/><circle cx="16.5" cy="21" r="2" fill="#0F172A"/><circle cx="27.5" cy="21" r="2" fill="#0F172A"/><path d="M25 14q4-2 7 1" fill="none" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round"/><path d="M17 30h10" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="av-leo" viewBox="0 0 44 44"><circle cx="22" cy="22" r="22" fill="#D1E0FF"/><circle cx="16.5" cy="21" r="2" fill="#0F172A"/><circle cx="27.5" cy="21" r="2" fill="#0F172A"/><path d="M16 29q6 4.5 12 0" fill="none" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round"/><rect x="30" y="27" width="7" height="12" rx="2" fill="#0F172A"/></symbol>
+  </defs>
+</svg>
+
+<div class="floaters" id="floaters" data-view="start" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="logo" href="#" aria-label="Grumble Studio home">
+    <span class="logo-mark"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="#fff"/><path d="M8 13q4-3 8 0" fill="none" stroke="#2F5BEA" stroke-width="2" stroke-linecap="round"/></svg></span>
+    Grumble Studio
+  </a>
+  <div class="right">
+    <button class="icon-btn" type="button" id="theme-btn" aria-label="Theme: follows the system" title="Theme: follows the system"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" id="theme-icon"></svg></button>
+    <button class="icon-btn" type="button" aria-label="Help"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#475467" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01" stroke-linecap="round"/></svg></button>
+    <button class="model" type="button" aria-label="AI model settings">
+      <span class="g">G</span>
+      <span><b>Gemini 3.5 Flash-Lite</b><small>Your key · stays in this browser</small></span>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#667085" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- ================= Start ================= -->
+<main id="view-start" class="start">
+  <section class="hero">
+    <span class="pill-note"><span>New</span> An open agentic website · Build. Grumble. Fix.</span>
+    <h1>Describe an app.<br>Let the customers <span class="g">grumble.<svg viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true"><path d="M2 9 Q 12 2 22 9 T 42 9 T 62 9 T 82 9 T 102 9 T 122 9 T 142 9 T 162 9 T 182 9 T 198 9" fill="none" stroke="#2F5BEA" stroke-width="3" stroke-linecap="round"/></svg></span></h1>
+    <p>A team of AI agents builds your app, code tests it, and picky customers living on their own websites tell you what's wrong. Then the team fixes it.</p>
+  </section>
+
+  <form class="card composer-big" onsubmit="event.preventDefault(); show('workspace')">
+    <label for="idea" class="muted" style="position:absolute;left:-9999px">What should the team build?</label>
+    <textarea id="idea" maxlength="500" placeholder="A to-do list for my hardware shop, where I tick off orders when they're picked up…"></textarea>
+    <div class="composer-row">
+      <span class="chip grey">One page · runs in your browser</span>
+      <span class="mono muted count">0 / 500</span>
+      <button class="btn btn-primary" type="submit">Start building
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+  </form>
+  <div class="examples" aria-label="Example ideas">
+    <button class="ex" type="button">🥐 Opening hours card for a bakery</button>
+    <button class="ex" type="button">🍝 Tip splitter for a dinner</button>
+    <button class="ex" type="button">🍎 Stock counter for a market stall</button>
+  </div>
+  <p class="privacy">Your idea and your app go only to the AI provider you pick. Nothing is stored on a server.</p>
+
+  <div class="panel-title">
+    <div><h2>Meet your customer panel</h2><p>Four very real, very picky people. Each one lives on its own website.</p></div>
+    <span class="chip blue">You approve every visit</span>
+  </div>
+  <section class="personas">
+    <article class="card persona">
+      <div class="who"><svg class="avatar"><use href="#av-gerard"/></svg><div><b>Gérard</b><small>58 · runs a hardware shop</small></div></div>
+      <p class="quote">"Three clicks to add an order? I have customers waiting."</p>
+      <div class="foot"><span class="chip warn">Impatient</span><span class="host">gerard.vercel.app</span></div>
+    </article>
+    <article class="card persona">
+      <div class="who"><svg class="avatar"><use href="#av-margaret"/></svg><div><b>Margaret</b><small>78 · low vision</small></div></div>
+      <p class="quote">"Grey on white. Lovely. I can't read a word of it."</p>
+      <div class="foot"><span class="chip ok">Contrast & size</span><span class="host">margaret.vercel.app</span></div>
+    </article>
+    <article class="card persona">
+      <div class="who"><svg class="avatar"><use href="#av-amina"/></svg><div><b>Amina</b><small>Reads English slowly</small></div></div>
+      <p class="quote">"What does 'Sync backlog' mean? Just say it plainly."</p>
+      <div class="foot"><span class="chip" style="color:var(--violet);background:var(--violet-wash)">Plain words</span><span class="host">amina.vercel.app</span></div>
+    </article>
+    <article class="card persona">
+      <div class="who"><svg class="avatar"><use href="#av-leo"/></svg><div><b>Leo</b><small>Cheap phone · one bar</small></div></div>
+      <p class="quote">"Your button is the size of a crumb."</p>
+      <div class="foot"><span class="chip blue">Mobile</span><span class="host">leo.vercel.app</span></div>
+    </article>
+  </section>
+
+  <section class="how">
+    <div class="card"><span class="n" style="background:var(--blue-wash);color:var(--blue-text)">1</span><div><h3>Build</h3><p>The Product Manager writes checks, the Developer writes the app.</p></div></div>
+    <div class="card"><span class="n" style="background:var(--warn-wash);color:var(--warn)">2</span><div><h3>Grumble</h3><p>Code runs the checks. Customers review it on their own sites.</p></div></div>
+    <div class="card"><span class="n" style="background:var(--ok-wash);color:var(--ok)">3</span><div><h3>Fix</h3><p>The team fixes what failed, round after round, until they approve.</p></div></div>
+  </section>
+</main>
+
+<!-- ================= Workspace ================= -->
+<div id="view-workspace" class="shell" hidden>
+  <nav class="rail" aria-label="Sections">
+    <button type="button" aria-current="page" aria-label="Workspace"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></button>
+    <button type="button" aria-label="Versions"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg></button>
+    <button type="button" aria-label="Customer panel"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg></button>
+    <button type="button" aria-label="Activity"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></button>
+    <hr>
+    <button type="button" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 7 19.4a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H1a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 7a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V1a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H23a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </nav>
+
+  <main>
+    <div class="page-head">
+      <div>
+        <h1>Shop orders</h1>
+        <p>"A to-do list for my hardware shop, where I tick off orders when they're picked up."</p>
+      </div>
+      <div class="right">
+        <div class="stepper" aria-label="Round 2 of 3">
+          <span class="step done"><i>✓</i>Build</span>
+          <span class="step done"><i>✓</i>Grumble</span>
+          <span class="step now"><i>3</i>Fix</span>
+        </div>
+        <span class="chip grey" style="height:40px;padding:0 14px">Round 2 of 3</span>
+        <button class="btn" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" stroke-linecap="round" stroke-linejoin="round"/></svg>Download</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="col">
+        <section class="card" aria-labelledby="preview-title">
+          <div class="card-head">
+            <div><h2 id="preview-title">Your app</h2><div class="sub">Running in a sealed sandbox, no network</div></div>
+            <div class="right">
+              <div class="seg" role="group" aria-label="Preview width">
+                <button type="button" aria-pressed="true" onclick="device(false, this)">Desktop</button>
+                <button type="button" aria-pressed="false" onclick="device(true, this)">Phone</button>
+              </div>
+              <div class="seg" role="group" aria-label="Version">
+                <button type="button" aria-pressed="false">v1</button>
+                <button type="button" aria-pressed="true">v2</button>
+              </div>
+            </div>
+          </div>
+          <div class="stage" id="stage">
+            <div class="fit" id="fit">
+              <div class="frame desktop" id="frame">
+                <div class="chrome" data-only="desktop">
+                  <span class="d" style="background:#F04438"></span><span class="d" style="background:#F79009"></span><span class="d" style="background:#12B76A"></span>
+                  <span class="url"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#667085" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>app.html · version 2 · sandboxed, no network</span>
+                </div>
+                <div class="status" data-only="phone"><span>9:41</span><span class="island"></span><span class="sys"><svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1" opacity=".3"/><rect x="15" y="0" width="3" height="12" rx="1" opacity=".3"/></svg><svg width="26" height="12" viewBox="0 0 26 12" aria-hidden="true"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="12" height="8" rx="1.5"/><rect x="23.5" y="4" width="2" height="4" rx="1" opacity=".4"/></svg></span></div>
+                <iframe id="app-frame" title="Your app, version 2" sandbox="allow-scripts allow-forms"></iframe>
+                <div class="home" data-only="phone"><i></i></div>
+              </div>
+            </div>
+            <span class="scale mono" id="scale"></span>
+          </div>
+          <div class="stats">
+            <span class="stat">Size <b>6.1 KB</b> of 60 KB</span>
+            <span class="stat">Network requests <b>0</b></span>
+            <span class="stat">Errors <b>0</b></span>
+            <span class="stat">Saved data <b>2 orders</b></span>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="tests-title">
+          <div class="card-head">
+            <div><h2 id="tests-title">Test report</h2><div class="sub">Version 2 · run in code, same result every time</div></div>
+            <div class="right"><span class="chip ok">8 passed</span><span class="chip bad">2 failed</span></div>
+          </div>
+          <table>
+            <thead><tr><th>Check</th><th style="width:110px">Type</th><th style="width:110px">Result</th></tr></thead>
+            <tbody>
+              <tr><td>Adding an order puts it on the list</td><td class="kind">Acceptance</td><td><span class="chip ok">Passed</span></td></tr>
+              <tr><td>Orders survive a reload
+                <dl class="detail"><dt>Steps</dt><dd>type "Hammer" in [New order] · click [Add] · reload</dd><dt>Expected</dt><dd>1 item in [order-item]</dd><dt>Seen</dt><dd>0 items</dd></dl></td>
+                <td class="kind">Acceptance</td><td><span class="chip bad">Failed</span></td></tr>
+              <tr><td>An empty list says what to do
+                <dl class="detail"><dt>Steps</dt><dd>open the app with no saved orders</dd><dt>Expected</dt><dd>[empty-hint] is visible</dd><dt>Seen</dt><dd>no element [empty-hint]</dd></dl></td>
+                <td class="kind">Acceptance</td><td><span class="chip bad">Failed</span></td></tr>
+              <tr><td>No horizontal scroll at 390 px</td><td class="kind">Health</td><td><span class="chip ok">Passed</span></td></tr>
+              <tr><td class="muted">6 more checks</td><td class="kind">Mixed</td><td><span class="chip ok">Passed</span></td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      <div class="col">
+        <section class="card" aria-labelledby="progress-title">
+          <div class="card-head"><div><h2 id="progress-title">Checks passing</h2><div class="sub">Per round</div></div><div class="right"><span class="delta">↑ 3 since v1</span></div></div>
+          <div><span class="big">8/10</span> <span class="muted" style="font-size:13px">on version 2</span></div>
+          <div class="bars" aria-label="Checks passing per round: round 1, 5 of 10; round 2, 8 of 10; round 3 not run yet">
+            <div class="bar"><div class="col-b" style="height:50%"><span>5</span></div><small>Round 1</small></div>
+            <div class="bar now"><div class="col-b" style="height:80%"><span>8</span></div><small>Round 2</small></div>
+            <div class="bar"><div class="col-b" style="height:6%;border-top-style:dashed;background:var(--soft)"></div><small>Round 3</small></div>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="mood-title">
+          <div class="card-head"><div><h2 id="mood-title">Customer mood</h2><div class="sub">After version 2</div></div></div>
+          <div class="mood">
+            <div class="ring">
+              <svg width="150" height="150" viewBox="0 0 150 150" aria-hidden="true">
+                <circle cx="75" cy="75" r="60" fill="none" stroke="#EEF3FF" stroke-width="16"/>
+                <circle cx="75" cy="75" r="60" fill="none" stroke="#2F5BEA" stroke-width="16" stroke-linecap="round" stroke-dasharray="188.5 377" />
+              </svg>
+              <div class="mid"><div><b>2/4</b><small>happy</small></div></div>
+            </div>
+            <ul>
+              <li><svg class="avatar"><use href="#av-gerard"/></svg>Gérard<span class="chip bad">Grumbling</span></li>
+              <li><svg class="avatar"><use href="#av-margaret"/></svg>Margaret<span class="chip ok">Happy</span></li>
+              <li><svg class="avatar"><use href="#av-amina"/></svg>Amina<span class="chip ok">Happy</span></li>
+              <li><svg class="avatar"><use href="#av-leo"/></svg>Leo<span class="chip warn">Meh</span></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="card grumble" aria-labelledby="grumble-title">
+          <div class="who"><svg class="avatar"><use href="#av-gerard"/></svg><div><b id="grumble-title">Gérard</b><small class="mono">gerard.vercel.app</small></div><span class="verdict">REJECTED</span></div>
+          <p class="bubble">A tick? Tick <em>what</em>? I've got forty orders a day. Write "Picked up" on the thing, I'm not playing guessing games behind my counter.</p>
+          <div class="evidence" aria-label="What his checks found">
+            <div class="ev"><code>icon-only-button</code>2 buttons show only "✓", with no words</div>
+          </div>
+          <div class="consent-note"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>You allowed this visit at 14:31. Your key never left this browser.</div>
+        </section>
+
+        <section class="card" aria-labelledby="team-title">
+          <div class="card-head"><div><h2 id="team-title">The team</h2><div class="sub">Who's doing what</div></div></div>
+          <div class="team">
+            <div class="agent"><span class="ic" style="background:var(--violet-wash);color:var(--violet)">PM</span><div><b>Product Manager</b><small>Wrote 5 acceptance checks</small></div><span class="chip ok">Done</span></div>
+            <div class="agent active"><span class="ic" style="background:var(--blue);color:#fff">&lt;/&gt;</span><div><b>Developer</b><small>Writing "Picked up" on the buttons, saving orders</small></div><span class="chip blue">Fixing<span class="dots"><i></i><i></i><i></i></span></span></div>
+            <div class="agent"><span class="ic" style="background:var(--ok-wash);color:var(--ok)">✓</span><div><b>Tester</b><small>Runs 10 checks on version 3, in code</small></div><span class="chip grey">Up next</span></div>
+            <div class="agent"><span class="ic" style="background:var(--warn-wash);color:var(--warn)">☹</span><div><b>Customer panel</b><small>Reviews version 3 on their own sites</small></div><span class="chip grey">Waiting</span></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<form class="ask" data-view="workspace" hidden onsubmit="event.preventDefault()">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#667085" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" stroke-linejoin="round"/></svg>
+  <input aria-label="Message the team" placeholder="Tell the team… “Go on, next round” or “Make it bigger for Margaret”">
+  <button class="btn btn-primary" type="submit">Send</button>
+</form>
+
+<div class="switcher" role="group" aria-label="Mockup screens">
+  <button type="button" aria-pressed="true" onclick="show('start')">Start</button>
+  <button type="button" aria-pressed="false" onclick="show('workspace')">Workspace</button>
+</div>
+
+<script>
+  // Mockup only.
+  function show(view) {
+    document.getElementById("view-start").hidden = view !== "start";
+    document.getElementById("view-workspace").hidden = view !== "workspace";
+    document.querySelectorAll("[data-view='workspace']").forEach((el) => { el.hidden = view !== "workspace"; });
+    document.querySelectorAll("[data-view='start']").forEach((el) => { el.hidden = view !== "start"; });
+    document.querySelectorAll(".switcher button").forEach((b) => b.setAttribute("aria-pressed", String(b.textContent.toLowerCase() === view)));
+    window.scrollTo(0, 0);
+    fitPreview();
+  }
+  function device(phone, button) {
+    const frame = document.getElementById("frame");
+    frame.classList.toggle("phone", phone);
+    frame.classList.toggle("desktop", !phone);
+    button.parentElement.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+    fitPreview();
+  }
+
+  // The app runs at its real size (1280 x 760, or 390 x 844 on the phone), then the
+  // whole frame is scaled down to fit the card, as the real Preview will do.
+  function fitPreview() {
+    const stage = document.getElementById("stage"), fit = document.getElementById("fit"), frame = document.getElementById("frame");
+    if (!stage.offsetWidth) return;
+    const phone = frame.classList.contains("phone");
+    const w = phone ? 414 : 1282, h = phone ? 868 : 808;
+    const maxW = stage.clientWidth - 48, maxH = phone ? Math.min(620, window.innerHeight - 320) : 520;
+    const s = Math.min(1, maxW / w, Math.max(360, maxH) / h);
+    frame.style.transform = `scale(${s})`;
+    fit.style.width = `${w * s}px`; fit.style.height = `${h * s}px`;
+    document.getElementById("scale").textContent = `${phone ? "390 × 844" : "1280 × 760"} · shown at ${Math.round(s * 100)}%`;
+  }
+  window.addEventListener("resize", fitPreview);
+
+  // Version 2 of the generated app, as the Developer wrote it. It runs in an
+  // opaque-origin sandbox, so it keeps its orders in memory here.
+  document.getElementById("app-frame").srcdoc = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{margin:0;font:17px/1.5 system-ui,sans-serif;color:#1f2937;background:#f9fafb}
+main{max-width:640px;margin:48px auto;padding:0 20px}h1{font-size:30px;margin:0 0 4px}p.sub{margin:0 0 24px;color:#4b5563}
+label{display:block;font-weight:600;margin-bottom:6px}.row{display:flex;gap:8px;margin-bottom:22px}
+input{flex:1;min-width:0;font:inherit;padding:12px;border:2px solid #6b7280;border-radius:10px;background:#fff}
+button.add{font:700 17px system-ui;padding:0 22px;border:0;border-radius:10px;background:#1d4ed8;color:#fff;min-height:50px}
+ul{list-style:none;margin:0;padding:0;background:#fff;border-radius:12px;border:1px solid #e5e7eb}
+li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #e5e7eb}
+li:last-child{border-bottom:0}li.done span{text-decoration:line-through;color:#6b7280}
+li button{min-width:46px;min-height:46px;font-size:18px;border:1px solid #9ca3af;border-radius:10px;background:#fff}</style></head>
+<body><main><h1>Shop orders</h1><p class="sub">Orders waiting for pickup</p>
+<form id="f"><label for="o">New order</label><div class="row"><input id="o" data-testid="order-input" value="2 boxes of M6 screws"><button class="add" data-testid="add-order">Add</button></div></form>
+<ul id="list" data-testid="order-list"></ul></main>
+<script>const orders=["Paint roller, Mrs Duval","Garden hose 25 m"];const list=document.getElementById("list");
+function draw(){list.innerHTML="";orders.forEach((t,i)=>{const li=document.createElement("li");li.dataset.testid="order-item";const s=document.createElement("span");s.textContent=t;const b=document.createElement("button");b.textContent="\\u2713";b.onclick=()=>li.classList.toggle("done");li.append(s,b);list.append(li);});}
+document.getElementById("f").onsubmit=(e)=>{e.preventDefault();const v=document.getElementById("o").value.trim();if(v){orders.push(v);document.getElementById("o").value="";draw();}};draw();<\/script></body></html>`;
+  const idea = document.getElementById("idea");
+  idea.addEventListener("input", () => { document.querySelector(".count").textContent = `${idea.value.length} / 500`; });
+  document.querySelectorAll(".ex").forEach((b) => b.addEventListener("click", () => { idea.value = b.textContent.replace(/^\S+\s/, ""); idea.dispatchEvent(new Event("input")); }));
+  // ----- Theme: system by default; the button cycles system, light, dark. -----
+  const THEMES = ["system", "light", "dark"];
+  const THEME_ICONS = {
+    system: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+    light: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    dark: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  };
+  const THEME_LABELS = { system: "Theme: follows the system", light: "Theme: light", dark: "Theme: dark" };
+  function applyTheme(theme) {
+    if (theme === "system") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", theme);
+    const btn = document.getElementById("theme-btn");
+    btn.setAttribute("aria-label", THEME_LABELS[theme]); btn.title = THEME_LABELS[theme];
+    document.getElementById("theme-icon").innerHTML = THEME_ICONS[theme];
+    try { localStorage.setItem("grumble.theme", theme); } catch {}
+  }
+  let theme = "system";
+  try { theme = THEMES.includes(localStorage.getItem("grumble.theme")) ? localStorage.getItem("grumble.theme") : "system"; } catch {}
+  const forced = new URLSearchParams(location.search).get("theme");
+  if (THEMES.includes(forced)) theme = forced;
+  applyTheme(theme);
+  document.getElementById("theme-btn").addEventListener("click", () => {
+    theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+    applyTheme(theme);
+  });
+
+  // ----- Floating icons behind the Start screen: decoration only, hidden from screen readers. -----
+  const ICONS = {
+    chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+    code: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>',
+    check: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
+    bug: '<path d="M9 9h6v7a3 3 0 0 1-6 0zM12 9V6M9 5l1.5 2M15 5l-1.5 2M5 12h4M15 12h4M6 18l3-1.5M18 18l-3-1.5"/>',
+    wrench: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-.5-.5-2.5z"/>',
+    phone: '<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/>',
+    bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5V16h8v-2.5A6 6 0 0 0 12 3z"/>',
+    star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+    frown: '<circle cx="12" cy="12" r="9"/><path d="M8.5 16.5q3.5-3 7 0M9 9.5h.01M15 9.5h.01"/>',
+    cursor: '<path d="M5 3l14 7-6 2-2 6z"/>',
+    eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    spark: '<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8zM18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
+    alert: '<path d="M12 3l10 18H2zM12 10v5M12 18h.01"/>',
+    type: '<path d="M4 7V5h16v2M12 5v14M9 19h6"/>',
+  };
+  // x and y in % of the window; s size in px; r start angle; c stroke colour; d drift time.
+  const FLOATERS = [
+    ["chat", 6, 18, 58, -8, "var(--blue-text)", 7], ["code", 14, 46, 50, 6, "var(--violet)", 9],
+    ["bug", 5, 72, 54, 10, "var(--bad)", 8], ["check", 17, 82, 44, -6, "var(--ok)", 10],
+    ["wrench", 88, 16, 56, 8, "var(--warn)", 8], ["phone", 92, 44, 50, -10, "var(--blue-text)", 9],
+    ["eye", 83, 70, 48, 6, "var(--violet)", 7], ["star", 94, 86, 40, 12, "var(--warn)", 11],
+    ["bulb", 26, 9, 42, 10, "var(--warn)", 10], ["cursor", 70, 13, 42, -8, "var(--ink-soft)", 8],
+    ["frown", 17, 58, 40, -12, "var(--bad)", 9], ["spark", 81, 58, 38, 8, "var(--blue-text)", 10],
+    ["type", 10, 90, 40, 4, "var(--ink-soft)", 9], ["alert", 89, 92, 40, -6, "var(--bad)", 8],
+  ];
+  const SAYINGS = [["Too small!", 12, 34, -6, 8], ["Ugh.", 82, 30, 7, 9], ["Where's the button?", 80, 76, -3, 10]];
+  const layer = document.getElementById("floaters");
+  FLOATERS.forEach(([name, x, y, s, r, c, d], i) => {
+    const el = document.createElement("span");
+    el.className = "floater" + (x > 20 && x < 80 ? " edge-only" : "");
+    el.style.cssText = `left:${x}%;top:${y}%;--s:${s}px;--r:${r}deg;--c:${c};--d:${d}s;--delay:${-i * 1.3}s;--x:${i % 2 ? -6 : 6}px`;
+    el.innerHTML = `<svg viewBox="0 0 24 24">${ICONS[name]}</svg>`;
+    layer.append(el);
+  });
+  SAYINGS.forEach(([text, x, y, r, d], i) => {
+    const el = document.createElement("span");
+    el.className = "floater say edge-only";
+    el.style.cssText = `left:${x}%;top:${y}%;--r:${r}deg;--d:${d}s;--delay:${-i * 2}s`;
+    el.textContent = text;
+    layer.append(el);
+  });
+
+  show(location.hash.startsWith("#workspace") ? "workspace" : "start");
+  requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add("theme-ready")));
+  if (location.hash === "#workspace-phone") device(true, document.querySelector("[aria-label='Preview width'] button:last-child"));
+</script>
+</body>
+</html>

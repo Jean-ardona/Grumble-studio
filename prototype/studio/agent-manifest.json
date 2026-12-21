@@ -1,0 +1,57 @@
+{
+  "brand": "Agent Studio (prototype)",
+  "networks": [
+    {
+      "name": "agent_studio",
+      "front_man": "studio_lead",
+      "hocon": "./agent_studio.network.json",
+      "description": "Prototype: sends the app being built to a customer persona on another site for review.",
+      "tags": ["prototype"],
+      "sample_queries": [
+        "Ask Gerard to review my app.",
+        "Deploy my app to the App Store."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "browser://mock",
+    "mock": true,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": ["http://localhost:8081"],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the partner sites in allowed_peers, after the visitor agrees."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "agent_studio",
+    "front_man": "studio_lead",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": { "primary": "#3b2a8f" },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      { "network": "agent_studio", "front_man": "studio_lead", "aliases": ["agent_studio", "studio_lead"], "url": "agent_studio" }
+    ],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": true,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": ["prepare_review"]
+  }
+}

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop orders (loop)</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 16px; max-width: 640px; color: #111; }
+  form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 16px; }
+  label { display: block; font-weight: 600; }
+  input, select, button { font: inherit; min-height: 44px; }
+  ul { padding: 0; list-style: none; }
+  li { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid #ddd; }
+  .done span { text-decoration: line-through; }
+</style>
+</head>
+<body>
+<h1>Shop orders</h1>
+<form id="add-form" data-testid="order-form">
+  <div><label for="order">New order</label><input id="order" data-testid="order-input" autocomplete="off"></div>
+  <div><label for="prio">Priority</label>
+    <select id="prio" data-testid="priority"><option value="normal">Normal</option><option value="rush">Rush</option></select></div>
+  <button type="submit" data-testid="add-order">Add</button>
+</form>
+<p id="empty" data-testid="empty-hint">No orders yet.</p>
+<ul id="list" data-testid="order-list"></ul>
+<p id="summary" data-testid="summary">0 open</p>
+<a href="#add-form">Back to the form</a>
+<script>
+  while (true) {}
+  const KEY = "orders";
+  let orders = JSON.parse(localStorage.getItem(KEY) || "[]");
+  const $ = (id) => document.getElementById(id);
+
+  function save() {
+    localStorage.setItem(KEY, JSON.stringify(orders));
+  }
+
+  function render() {
+    $("list").replaceChildren(...orders.map((order, i) => {
+      const li = document.createElement("li");
+      li.dataset.testid = "order-item";
+      li.className = order.done ? "done" : "";
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = order.done;
+      box.dataset.testid = "done-box";
+      box.addEventListener("change", () => { orders[i].done = box.checked; save(); render(); });
+      label.append(box, " Done");
+      const text = document.createElement("span");
+      text.textContent = order.text + (order.prio === "rush" ? " (rush)" : "");
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "Remove";
+      remove.addEventListener("click", () => { orders.splice(i, 1); save(); render(); });
+      li.append(label, text, remove);
+      return li;
+    }));
+    $("empty").hidden = orders.length > 0;
+    $("summary").textContent = `${orders.filter((o) => !o.done).length} open`;
+  }
+
+  $("add-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const text = $("order").value.trim();
+    if (!text) return;
+    orders.push({ text, prio: $("prio").value, done: false });
+    save();
+    $("order").value = "";
+    $("prio").value = "normal";
+    render();
+  });
+
+  render();
+</script>
+</body>
+</html>
