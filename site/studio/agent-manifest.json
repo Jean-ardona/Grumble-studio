@@ -5,11 +5,14 @@
       "name": "grumble_studio",
       "front_man": "studio_lead",
       "hocon": "./grumble_studio.network.json",
-      "description": "Describe a one-page app; a small team of agents writes it, tests it in code and fixes it.",
+      "description": "Bring a voice recording; a small team of agents plans animated scenes around every word, code draws the video, and a picky customer sends it back until it is good.",
       "tags": ["agentified-website", "app-builder"],
       "sample_queries": [
         "A to-do list for my hardware shop's orders.",
-        "What can you build for me?"
+        "Build it.",
+        "Go on with the next round.",
+        "Add a check that orders can be deleted.",
+        "Make it a shop with online payments and customer accounts."
       ]
     }
   ],

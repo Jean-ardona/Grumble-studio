@@ -83,7 +83,7 @@ unless a task says otherwise; `SKILL` means `../agentic-web-main/skills/agentify
     nothing.
   - _Requirements: 3.2, 4.2, 4.3, 4.4, 6.1, 10.5, 11.1_
 
-- [ ] 9. Agent network
+- [x] 9. Agent network
   - Write `grumble_studio.hocon`: `studio_lead`, `product_manager` and `developer`, their
     tools, `gemini-3.5-flash-lite`, `max_steps` 12, and the shared rules (`grounding_rules`,
     `flow_rules`, `app_rules`, `checks_rules`), each agent under 5,000 characters. The lead's
@@ -93,7 +93,7 @@ unless a task says otherwise; `SKILL` means `../agentic-web-main/skills/agentify
     full Round on the scripted model from idea to Test report, ending at `wait_for_visitor`.
   - _Requirements: 1.3, 3.1, 3.4, 4.1, 4.5, 7.1, 7.2, 10.4, 11.1_
 
-- [ ] 10. Page layout from the mockup
+- [x] 10. Page layout from the mockup
   - Build the Start screen and the Workspace from `design/mockup.html` with real data from
     the Project store: idea composer with counter and example ideas, confirm before replacing
     a Project, persona cards, the floating icons, icon rail, page head with stepper and round,

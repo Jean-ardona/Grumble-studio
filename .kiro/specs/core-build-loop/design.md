@@ -122,6 +122,22 @@ Each agent's instructions stay under 5,000 characters after expansion. Shared ru
 No `cruse` block in this spec: the dashboard shows the report, so the agents reply in short
 Markdown. No partner tools, no `link_labels`, no `partner_rules`.
 
+Choices made in task 9:
+
+- The build's one warning, "No `cruse` block", stays on purpose, for the reason above.
+- After `product_manager` or `developer` answers, the lead calls `website_get_project` again
+  instead of trusting the answer. That adds one model call per Round (lead: about 6), and
+  keeps the lead's report on stored facts only.
+- The lead may send `confirm: true` on its first `website_get_project` call when the visitor
+  says to build. If the step is not `confirm_checks`, the store refuses and nothing changes.
+- An idea typed in the chat while a Project exists is sent back to the idea box, which asks
+  before it replaces the Project (requirement 1.4). No agent creates or deletes a Project.
+- `SiteActions.loadTester()` loads the Tester only in a browser. The Node Round test
+  replaces it with a stand-in that returns a fixed report; the real Tester is tested in
+  Chrome by `tests/tester.check.mjs`.
+- Measured sizes per model call (system prompt + tool definitions): lead 3,470 + 1,636,
+  Product Manager 3,306 + 3,006, Developer 2,958 + 1,983 characters, all under 16,000.
+
 ## Site actions
 
 All six are `local-only` and listed in `actions.agentTools`. None is irreversible: a file
@@ -506,6 +522,28 @@ and are kept short. The vocabulary's details live in the Product Manager's `chec
   the current version, and delete the Project.
 - If the runtime does not boot, the page says so in the chat panel and keeps the rest usable
   (requirement 10.7).
+
+Choices made in task 10:
+
+- The runtime mounts into `#agent-app`, which wraps two parts: the chat dock (slot `chat`)
+  floating at the bottom, and the settings drawer behind the model pill (slots `settings`,
+  `header` and `agents`, the last two under "Developer view"). The runtime's "N website
+  actions connected" line moves into "Developer view" too.
+- The dock shows on the Workspace. On the Start screen it sits behind an "Ask the team"
+  launcher whose `aria-controls` names it, so the Stage 1 check can reveal `#ns-input`.
+  The model pill, the rail's settings button and "Add your key" name the drawer the same
+  way, for `#ns-key`. The messages panel starts collapsed and opens when a message is sent.
+- "Start building" creates the Project and sends the idea as the first chat message. With
+  no key, the idea waits in the message box and the drawer opens; after the key is saved
+  and the page reloads, the idea is put back in the box.
+- Until checks are tested, the Test report card lists the proposed checks with their plain
+  lines and "Not run yet", so the visitor reads them on the page as well as in the chat
+  (requirement 3.3). A line under the page head says what to send next, from `next_step`.
+- The team rows come from the Project store in this task: what each role last did and who
+  is up next. Task 11 adds the live trace. Download, the version switch and the Activity log
+  are task 11, so the page head and rail do not show them yet.
+- `tests/page.check.mjs` checks both screens in Chrome, in both themes, at 390 px, and with
+  the runtime blocked, and saves a screenshot of each.
 
 ## Hosting
 

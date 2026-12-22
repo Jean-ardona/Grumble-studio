@@ -38,12 +38,14 @@ The site must have:
 
 How Grumble Studio answers them:
 
-- The customers are partner networks on their own origins, called after consent, given
-  the app as named private context (`sly_data`), and running their own code through their
-  action bridge. This uses linking, consent, private context, site actions and bridges for
-  a reason, not as decoration.
-- The customer panel is a shared service: any agentic website can call a persona to review
-  its own site. Publish it, document it, and list it.
+- Agents do real jobs in a loop: the Writer plans scenes, code measures them, the Customer
+  sends them back, the Writer fixes them. Code decides pass, fail and approval, so the AI never
+  grades its own work.
+- The site acts only through registered site actions, and the visitor's audio never leaves
+  their browser: the agents work from the transcript.
+- Later, the Customer can become a partner network on its own origin, called after consent
+  and given the plan as named private context (`sly_data`), as the prototype proved. It would
+  then be a shared service: any agentic website could call it. Publish and document it if so.
 
 ## Submission checklist
 
@@ -53,7 +55,7 @@ How Grumble Studio answers them:
       with the entrant explaining it in their own voice (not AI-generated). No copyrighted
       music, no third-party trademarks without permission.
 - [ ] One or more screenshots.
-- [ ] Links to the tools shared with the community (the customer panel and any kit).
+- [ ] Links to the tools shared with the community, if any (such as a shared Customer).
 - [ ] If the project uses Mozilla Otari: the Otari account email and one or two sentences
       on a problem met with Otari. Grumble Studio defaults to Gemini, so this applies only
       if Otari becomes part of the project.
@@ -67,6 +69,7 @@ How Grumble Studio answers them:
   keep the runtime's Apache 2.0 license file and notices, and publish the repository as
   open source.
 - Third-party APIs and data only within their terms (Gemini API terms included).
-- No harmful or malicious code. Generated apps run only in an isolated sandbox.
+- No harmful or malicious code. Agents write only data (scene plans and words); nothing they
+  write runs as code.
 - Projects that existed before 11 November 2026 must be significantly updated. Grumble
   Studio is new.

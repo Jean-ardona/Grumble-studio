@@ -47,11 +47,11 @@ are the references. Paths below are relative to that repository unless they star
 ## Runtime limits that shape the design
 
 - Per visitor message: at most 4 partner calls, 1 per partner network, 24 agent calls and
-  90 seconds. After 90 s, no new agent or partner call starts. So one build round runs per
-  message, not the whole loop.
+  90 seconds. After 90 s, no new agent or partner call starts. So one round (write or fix the
+  scenes, then review) runs per message, not the whole loop.
 - `max_steps` per agent invocation: 12 by default.
 - Action data, sly_data included, is capped at **64 KB** (`runtime/actions.js`, `cloneData`).
-  The generated app must stay under about 60 KB.
+  A Scene plan stays under 32 KB, and the audio never goes through an action.
 - The consent card shows the first 140 characters of a partner request.
 - A partner network gets only the request text, the sly_data fields the calling agent's
   `allow.to_downstream.sly_data` names, and the actions its own bridge shares.
@@ -60,32 +60,40 @@ are the references. Paths below are relative to that repository unless they star
 - `read` and `write` actions run without a dialog; only `irreversible` actions ask first.
   Show every write in the dashboard, and make file changes undoable.
 
-## Proven by the prototype (`Grumble-studio/prototype/`)
+## What the prototype proved (`Grumble-studio/prototype/`)
 
-`node Grumble-studio/prototype/run_check.mjs` runs Studio on 127.0.0.1:8080 and Gérard on
-localhost:8081 in headless Chrome on the mock model. A live run on Gemini gave the same
-result. The proven path:
+`node Grumble-studio/prototype/run_check.mjs` ran Studio on 127.0.0.1:8080 and Gérard on
+localhost:8081 in headless Chrome on the mock model, and a live run on Gemini gave the same
+result. It proved that a Studio action can return named private context (`sly_data`), that
+the agent's `allow.to_downstream.sly_data` carries it to a partner network, and that the
+partner's bridge action receives the exact bytes and returns findings with evidence. It is
+the model for a Customer on its own site, a later option. The prototype is history: it
+tested an app builder.
 
-1. A Studio site action returns the app in `sly_data.app_bundle` (listed in its
-   `slyData.writes`). The runtime takes it out before the model reads the result.
-2. The Studio agent's `allow.to_downstream.sly_data` names `app_bundle`, so the partner
-   call carries it.
-3. Gérard's front agent calls his bridge action, whose `slyData.reads` lists `app_bundle`.
-   It runs in a hidden frame on Gérard's origin and receives the exact bytes (same SHA-256).
-4. His code returns findings with evidence. The model words them and invents none.
+## Data, not code, from the agents
 
-Without the allow rule, Gérard receives nothing.
+- Agents write data: a Scene plan in a fixed vocabulary, and words. Nothing an agent writes
+  is run as code. Code validates the plan, draws it on a canvas and measures it, so there is
+  no sandbox for generated code.
+- Every action refuses what it cannot use with `{ok: false, reason, field}`, and the
+  validator names the path of the first problem so the Writer can fix it in the same round.
+- The Customer may only complain about a Measurement that failed. `save_complaints`
+  refuses any other.
 
-## Generated code safety
+## Audio, transcription and video
 
-- The generated app is untrusted code. Never run it with both `allow-scripts` and
-  `allow-same-origin` on the Studio's origin: it could read the visitor's key from
-  storage. Run it with scripts only in an opaque-origin sandbox, or from a separate origin,
-  and talk to it with `postMessage`.
-- Partner bridge frames are hidden, so they have no layout. Customer sites parse the app
-  with `DOMParser` and never run it. Anything that needs a screen, such as tap target sizes,
-  is measured by the Studio's visible preview and sent along in `app_bundle`.
-
+- The visitor's audio stays in the browser: IndexedDB for keeping it, never sent to a
+  model provider, a server or a partner. Agents receive the transcript as text and times.
+- Transcription is code: Whisper (base, multilingual) run by transformers.js in a Web
+  Worker, with word timestamps. transformers.js and the ONNX Runtime files are served by the
+  site; the model weights download once from Hugging Face into the browser's cache.
+- Drawing is a pure function of the plan, the transcript and the time `t`: no clock, no
+  `Math.random`, so the same plan gives the same frames.
+- Export is `MediaRecorder` on the canvas stream plus the audio, in real time. Use MP4
+  where `MediaRecorder.isTypeSupported` accepts it, WebM otherwise, and say which.
+- The model key rule: only the runtime reads the visitor's model key. A later ElevenLabs
+  voice option adds one exception: a separate ElevenLabs key, read by one Studio module,
+  used only to call ElevenLabs. That spec updates this file.
 ## Stage 1 conformance
 
 - The page check drives the chat through the reference runtime's layout (`#ns-key`,
@@ -100,5 +108,6 @@ Without the allow rule, Gérard receives nothing.
 
 - Node tests from `skills/agentify-website/templates/tests/`, with the scripted model, for
   every action and network.
-- The prototype's end-to-end check in headless Chrome, extended for each spec.
+- Unit tests for the Scene vocabulary, the layout, the Measurements and the Project store.
+- Transcription and export are checked by hand in the browser, not by separate tests.
 - Do not add other tests unless a spec asks for them.

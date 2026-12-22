@@ -313,14 +313,25 @@ export class SiteActions {
       // The Tester gives the same report for the same version and checks.
       return { ok: true, already_tested: true, ...SiteActions.reportView(existing) };
     }
-    if (typeof window === "undefined" || typeof document === "undefined" || !document.body) {
+    const Tester = await SiteActions.loadTester();
+    if (!Tester) {
       return { ok: false, reason: "Tests run only in the visitor's browser.", field: null };
     }
-    const { Tester } = await import("./js/tester.js");
     const report = await Tester.run({ html: v.html, version: v.n, checks: p.checks });
     const stored = store.setReport(report, "tester");
     if (!stored.ok) return stored;
     return { ok: true, ...SiteActions.reportView(report) };
+  }
+
+  /**
+   * The app Tester was removed with the app builder (voice-to-video task 1). Task 7
+   * replaces run_tests with review_video. Until then this returns null, which makes
+   * run_tests answer {ok: false}; the Node test replaces this method with a stand-in.
+   *
+   * :return: null.
+   */
+  static async loadTester() {
+    return null;
   }
 
   static reportView(report) {

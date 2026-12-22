@@ -4,29 +4,164 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Grumble Studio</title>
-  <meta name="description" content="Describe an app. Let the customers grumble. A team of agents writes a one-page app, tests it in code and fixes it, in your browser.">
+  <meta name="description" content="Bring your voice. A team of AI agents plans animated scenes around every word, code draws the video, and a picky customer sends it back until it is good.">
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="site.js"></script>
 </head>
-<body>
-  <main class="shell">
-    <header>
-      <h1>Grumble Studio</h1>
-      <p>Describe an app. Let the customers grumble. The studio is being set up: the build loop comes next.</p>
-    </header>
+<body data-screen="start">
+  <div class="bg" aria-hidden="true"></div>
 
-    <section id="preview" class="card"></section>
+  <header class="top">
+    <a class="logo" href="#start" id="logo" aria-label="Grumble Studio, start screen">
+      <span class="logo-mark"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="#0B0716"/><path d="M8 13q4-3 8 0" fill="none" stroke="#C6F432" stroke-width="2" stroke-linecap="round"/></svg></span>
+      Grumble Studio
+    </a>
+    <span class="tagline">Build. Grumble. Fix.</span>
+    <div class="right">
+      <button class="model" type="button" id="model-pill" aria-controls="settings-drawer" aria-expanded="false" aria-label="AI model settings">
+        <span class="g" aria-hidden="true">G</span>
+        <span><b id="model-name">Gemini 3.5 Flash-Lite</b><small id="model-note">Your key · stays in this browser</small></span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+    </div>
+  </header>
 
-    <section id="assistant" class="card" aria-labelledby="assistant-heading">
-      <h2 id="assistant-heading">Ask the studio</h2>
-      <p id="assistant-status" role="status">Connecting the assistant…</p>
-      <div id="agent-app">
-        <div data-ns-slot="header"></div>
-        <div data-ns-slot="chat"></div>
-        <div data-ns-slot="agents"></div>
-        <div data-ns-slot="settings"></div>
+  <!-- ================= Start ================= -->
+  <main id="view-start" class="start">
+    <div class="start-copy">
+      <span class="eyebrow">Voice to video · an open agentic website</span>
+      <h1>Your voice.<br><span class="hl">Animated.</span></h1>
+      <p class="lead">Bring a recording. A team of AI agents plans animated scenes around every word you say, code draws the video, and a picky customer sends it back until it is good.</p>
+
+      <p class="back" id="back-to-project" hidden><button class="btn btn-sm" type="button" data-go="workspace">Back to your project <span aria-hidden="true">→</span></button></p>
+
+      <form class="composer" id="idea-form" novalidate>
+        <div class="step-label"><i>1</i> Your voice</div>
+        <div class="source" role="group" aria-label="Where the voice comes from">
+          <button type="button" class="source-opt" data-source="audio" aria-pressed="true">I have an audio</button>
+          <button type="button" class="source-opt" data-source="eleven" disabled title="Coming soon: paste an ElevenLabs key and the voice is generated for you">Generate with ElevenLabs <span class="soon">Soon</span></button>
+        </div>
+
+        <label class="drop" id="drop" for="audio-file">
+          <input type="file" id="audio-file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.webm,.aac,.flac" class="visually-hidden" aria-describedby="audio-error">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
+          <span><b>Drop your audio here</b> or choose a file</span>
+          <small>MP3, WAV, M4A or OGG · 5 seconds to 3 minutes · stays in this browser</small>
+        </label>
+        <div class="audio-ready" id="audio-ready" hidden>
+          <div class="audio-meta"><b id="audio-name"></b><span class="mono" id="audio-length"></span><button type="button" class="link" id="audio-remove">Remove</button></div>
+          <audio id="audio-player" controls preload="metadata"></audio>
+        </div>
+        <p class="form-error" id="audio-error" role="alert" hidden></p>
+
+        <div class="step-label"><i>2</i> What is it about?</div>
+        <label for="idea" class="visually-hidden">What is the video about, and who is it for?</label>
+        <textarea id="idea" name="idea" maxlength="500" aria-describedby="idea-count idea-error" placeholder="A 40-second explainer for my bakery customers: how to order a custom cake. Warm and simple."></textarea>
+        <p class="form-error" id="idea-error" role="alert" hidden></p>
+
+        <div class="composer-row">
+          <div class="seg" role="group" aria-label="Video format">
+            <button type="button" data-format="vertical" aria-pressed="true"><span class="fmt fmt-v" aria-hidden="true"></span>Vertical 9:16</button>
+            <button type="button" data-format="horizontal" aria-pressed="false"><span class="fmt fmt-h" aria-hidden="true"></span>Horizontal 16:9</button>
+          </div>
+          <span class="mono count" id="idea-count" aria-live="polite">0 / 500</span>
+          <button class="btn btn-primary" type="submit">Make my video
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+      </form>
+
+      <div class="examples" role="group" aria-label="Example ideas">
+        <button class="ex" type="button" data-idea="A 40-second explainer for my bakery customers: how to order a custom cake. Warm and simple.">🥐 Bakery: how to order a cake</button>
+        <button class="ex" type="button" data-idea="A short lesson for my students: three tips to remember a new word. Friendly, for teenagers.">📚 Three study tips</button>
+        <button class="ex" type="button" data-idea="A tip for my market stall followers: how to pick a ripe mango. Quick and fun.">🥭 Pick a ripe mango</button>
       </div>
-    </section>
+      <p class="privacy">Your audio never leaves this browser. The words, your prompt and the scene plans go only to the AI provider you pick, with your own key.</p>
+    </div>
+
+    <div class="showcase" aria-hidden="true">
+      <div class="phone phone-side phone-a"><div class="screen s-a"><span class="mini-cap">Three tips</span></div></div>
+      <div class="phone phone-side phone-b"><div class="screen s-b"><span class="mini-cap">Pick it up</span></div></div>
+      <div class="phone phone-main">
+        <div class="screen s-main">
+          <span class="rec"><i></i> 0:12</span>
+          <div class="blob blob-1"></div><div class="blob blob-2"></div>
+          <div class="show-title">Your voice,<br>in motion</div>
+          <div class="caption" data-caption>
+            <span class="w" style="--i:0">Every</span> <span class="w" style="--i:1">word</span> <span class="w" style="--i:2">lands</span> <span class="w" style="--i:3">on</span> <span class="w" style="--i:4">time</span>
+          </div>
+          <div class="scrub"><i></i></div>
+        </div>
+      </div>
+      <div class="grumble-bubble"><b>The Customer</b> "Subtitles are late. Again."</div>
+    </div>
   </main>
+
+  <!-- ================= Workspace ================= -->
+  <div id="view-workspace" class="work" hidden>
+    <div class="work-main">
+      <div class="work-head">
+        <div class="titles">
+          <h1 id="project-title">Your video</h1>
+          <p id="project-idea"></p>
+        </div>
+        <div class="chips">
+          <span class="chip" id="format-chip"></span>
+          <span class="chip" id="audio-chip"></span>
+          <span class="chip chip-accent" id="round-chip"></span>
+        </div>
+        <button class="btn" type="button" id="export-btn" disabled title="Export arrives with the video renderer">Export</button>
+      </div>
+      <section id="stage" class="stage-card" aria-label="Your video"></section>
+      <section class="team" id="team" aria-label="The team"></section>
+    </div>
+  </div>
+
+  <!-- ================= Assistant: the runtime mounts into these slots ================= -->
+  <div id="agent-app">
+    <section id="chat-dock" class="dock" aria-label="Chat with the team" hidden>
+      <div class="dock-head">
+        <b>Team chat</b>
+        <span class="live" id="live" hidden><i></i>Working</span>
+        <button class="btn btn-sm btn-ghost" type="button" id="key-button" aria-controls="settings-drawer" hidden>Add your key</button>
+      </div>
+      <p id="assistant-status" role="status">Connecting the assistant…</p>
+      <div data-ns-slot="chat"></div>
+    </section>
+
+    <aside id="settings-drawer" class="drawer" aria-labelledby="drawer-title" hidden>
+      <div class="drawer-head">
+        <h2 id="drawer-title">AI model settings</h2>
+        <button class="icon-btn" type="button" id="drawer-close" aria-label="Hide AI model settings" title="Hide"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="key-needed" id="key-needed" hidden>
+        <b>The studio needs an AI key to start.</b>
+        <p>Google AI Studio gives a free Gemini key. Paste it below and select Save and start.</p>
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Get a free Gemini key <span aria-hidden="true">↗</span></a>
+      </div>
+      <p class="drawer-note">Your key stays in this browser and goes only to the provider you choose. The agents send your prompt, the words of your audio and the scene plans to that provider. Your audio is never sent.</p>
+      <div data-ns-slot="settings"></div>
+      <details class="devview">
+        <summary>Developer view: the agents' trace</summary>
+        <div data-ns-slot="header"></div>
+        <div data-ns-slot="agents"></div>
+      </details>
+    </aside>
+  </div>
+
+  <button class="launcher" type="button" id="chat-launcher" aria-controls="chat-dock" aria-expanded="false" data-view="start">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" stroke-linejoin="round"/></svg>
+    Ask the team
+  </button>
+
+  <dialog id="replace-dialog" aria-labelledby="replace-title">
+    <form method="dialog">
+      <h2 id="replace-title">Replace your project?</h2>
+      <p id="replace-text">Starting a new video deletes the current project from this browser.</p>
+      <div class="dialog-actions">
+        <button class="btn" value="keep" type="submit" autofocus>Keep my project</button>
+        <button class="btn btn-danger" value="replace" type="submit">Replace it</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>
