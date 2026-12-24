@@ -33,7 +33,7 @@ Few credits: no tests beyond those a task names.
     size in `design.md`. If base is too slow, switch to tiny.
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6_
 
-- [ ] 4. Scene vocabulary
+- [x] 4. Scene vocabulary
   - Write `js/scene-vocabulary.js` and `js/icons.js` as in design "Scene vocabulary":
     `validate(plan, transcript)` with the first problem's path, and `line(scene)`.
   - Unit tests: a valid plan accepted; each refusal reached once; plain lines.

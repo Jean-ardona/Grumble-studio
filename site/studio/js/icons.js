@@ -1,0 +1,50 @@
+// The 40 icons a Scene plan may name. Each is a 24 x 24 outline drawn with a 2 px stroke,
+// as the "d" of one SVG path (several sub-paths per string). The Renderer draws them on a
+// canvas with Path2D, so the same strings serve the page and the video. Drawn for this
+// project: no third-party artwork.
+
+export const ICONS = {
+  cake: "M4 20h16M5 20v-6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6M12 12V8M12 4v1",
+  heart: "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z",
+  star: "M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z",
+  check: "M5 12l5 5 9-10",
+  x: "M6 6l12 12M18 6L6 18",
+  plus: "M12 5v14M5 12h14",
+  clock: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2",
+  calendar: "M5 6h14v14H5zM5 10h14M9 4v4M15 4v4",
+  phone: "M7 4h10v16H7zM11 17h2",
+  mail: "M4 6h16v12H4zM4 7l8 6 8-6",
+  home: "M4 11l8-7 8 7M6 10v10h12V10M10 20v-5h4v5",
+  pin: "M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11zM12 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
+  cart: "M3 4h3l2 11h10l2-8H7M9 20h.01M17 20h.01",
+  tag: "M3 12V4h8l10 10-8 8zM7.5 8h.01",
+  gift: "M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7C9 7 8 3 11 3c2 0 1 4 1 4zM12 7c3 0 4-4 1-4-2 0-1 4-1 4z",
+  bulb: "M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z",
+  bolt: "M13 3L5 14h6l-1 7 8-11h-6z",
+  shield: "M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z",
+  lock: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3",
+  key: "M7 15a4 4 0 1 1 3.9-5H21v3h-3v3h-3v-3h-4A4 4 0 0 1 7 15z",
+  user: "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20a8 8 0 0 1 16 0",
+  users: "M9 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM3 19a6 6 0 0 1 12 0M16 6a3 3 0 0 1 0 6M17 14a6 6 0 0 1 4 5",
+  chat: "M4 5h16v11H9l-5 4z",
+  mic: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4",
+  play: "M8 5l11 7-11 7z",
+  camera: "M4 8h4l2-3h4l2 3h4v11H4zM12 11a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+  globe: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
+  sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19",
+  moon: "M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z",
+  leaf: "M5 19C5 9 11 5 20 4c0 9-4 15-14 15zM5 19l8-8",
+  coffee: "M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3",
+  book: "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M19 17H6",
+  chart: "M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6",
+  coin: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM14.5 9c-.5-1-1.5-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2 0 3 5 1.5 5 4.5 0 1.2-1 2-2.5 2-1 0-2-.5-2.5-1.5M12 6v1.5M12 16.5V18",
+  target: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 11.5v1",
+  flag: "M5 21V4M5 4h12l-2 4 2 4H5",
+  arrow: "M5 12h14M13 6l6 6-6 6",
+  thumbsup: "M7 11v9H4v-9zM7 11l4-7c2 0 3 1 3 3v3h5a2 2 0 0 1 2 2l-1 6a2 2 0 0 1-2 2H7",
+  smile: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 14a5 5 0 0 0 8 0M9 9.5h.01M15 9.5h.01",
+  truck: "M3 6h11v10H3zM14 9h4l3 3v4h-7zM7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+};
+
+/** :return: The icon names, in the order above. */
+export const ICON_NAMES = Object.keys(ICONS);
