@@ -3,65 +3,73 @@
 // "actions.agentTools" become model tools, called website_<name>.
 //
 // Each action is a thin wrapper over the modules in js/: the Project store decides what
-// may change and the next step, the Check vocabulary and the App validator check what
-// the agents write, and the Tester decides pass or fail. See design.md "Site actions".
-// Every action returns {ok: false, reason, field} for input it cannot use, changes
-// nothing then, and never throws for bad input. None is irreversible: the visitor can
-// make an earlier version current, and deletes a Project only with a page button.
+// may change and the next step, the Scene vocabulary checks what the Writer sends, and
+// the Measurements decide what the Customer may complain about. See design.md "Site
+// actions". Every action returns {ok: false, reason, field} for input it cannot use,
+// changes nothing then, and never throws for bad input. None is irreversible: the visitor
+// can make an earlier version current, and deletes a Project only with a page button.
 import { store } from "./js/app-state.js";
-import { CheckVocabulary } from "./js/check-vocabulary.js";
-import { AppValidator } from "./js/app-validator.js";
+import { ProjectStore } from "./js/project-store.js";
+import { SceneVocabulary } from "./js/scene-vocabulary.js";
+import { Measure } from "./js/measure.js";
 
-const TARGET = {
-  type: "object",
-  description: "Exactly one of: testid (a name in hooks); role with name; label; text.",
-  additionalProperties: false,
-  properties: {
-    testid: { type: "string", maxLength: 40 },
-    role: { type: "string", enum: CheckVocabulary.ROLES },
-    name: { type: "string", maxLength: 100 },
-    label: { type: "string", maxLength: 100 },
-    text: { type: "string", maxLength: 100 },
-  },
-};
-
-const STEP = {
-  type: "object",
-  additionalProperties: false,
-  required: ["do"],
-  properties: {
-    do: { type: "string", enum: Object.keys(CheckVocabulary.STEPS) },
-    target: TARGET,
-    text: { type: "string", maxLength: 200 },
-    key: { type: "string", enum: CheckVocabulary.KEYS },
-    value: { type: "string", maxLength: 200 },
-    checked: { type: "boolean" },
-    ms: { type: "integer", minimum: 0, maximum: 1000 },
-  },
-};
-
-const EXPECTATION = {
-  type: "object",
-  additionalProperties: false,
-  required: ["is", "target"],
-  properties: {
-    is: { type: "string", enum: Object.keys(CheckVocabulary.EXPECTS) },
-    target: TARGET,
-    text: { type: "string", maxLength: 200 },
-    value: { type: "string", maxLength: 200 },
-    checked: { type: "boolean" },
-    equals: { type: "integer", minimum: 0, maximum: 1000 },
-    atLeast: { type: "integer", minimum: 0, maximum: 1000 },
-    by: { type: "integer", minimum: -1000, maximum: 1000 },
-  },
-};
+const V = SceneVocabulary;
 
 const SUMMARY = { type: "string", maxLength: 140, description: "One line on what changed, for the visitor." };
+
+const ELEMENT = {
+  type: "object",
+  additionalProperties: false,
+  required: ["kind", "slot"],
+  properties: {
+    kind: { type: "string", enum: V.KINDS },
+    slot: { type: "string", enum: V.SLOTS },
+    text: { type: "string", maxLength: V.TEXT_MAX },
+    items: { type: "array", minItems: V.ITEMS_MIN, maxItems: V.ITEMS_MAX, items: { type: "string", maxLength: V.ITEM_MAX } },
+    reveal: { type: "array", maxItems: V.ITEMS_MAX, items: { type: "integer", minimum: 0, maximum: 5000 } },
+    value: { type: "number", minimum: -1e9, maximum: 1e9 },
+    label: { type: "string", maxLength: V.LABEL_MAX },
+    icon: { type: "string", enum: V.ICONS },
+    shape: { type: "string", enum: V.SHAPES },
+    size: { type: "string", enum: V.SIZES },
+    enter: { type: "string", enum: V.ENTERS },
+    color: { type: "string", enum: V.COLORS },
+    at: { type: "integer", minimum: 0, maximum: 5000 },
+  },
+};
+
+const SCENE = {
+  type: "object",
+  additionalProperties: false,
+  required: ["id", "from", "to", "layout", "elements"],
+  properties: {
+    id: { type: "string", maxLength: 20 },
+    from: { type: "integer", minimum: 0, maximum: 5000, description: "First word number." },
+    to: { type: "integer", minimum: 0, maximum: 5000, description: "Last word number, inclusive." },
+    layout: { type: "string", enum: V.LAYOUTS },
+    background: { type: "string", enum: V.BACKGROUNDS },
+    elements: { type: "array", maxItems: V.ELEMENTS_MAX, items: ELEMENT },
+  },
+};
+
+const SUBTITLES = {
+  type: "object",
+  additionalProperties: false,
+  required: ["style", "position", "size"],
+  properties: {
+    style: { type: "string", enum: V.STYLES },
+    position: { type: "string", enum: V.POSITIONS },
+    size: { type: "string", enum: V.SIZES },
+  },
+};
 
 /**
  * Describes the site's operations as actions the agents can call.
  */
 export class SiteActions {
+  /** Longest run of words get_transcript returns. */
+  static TRANSCRIPT_MAX = 600;
+
   /**
    * Register every site action with the runtime.
    *
@@ -73,102 +81,119 @@ export class SiteActions {
     }
   }
 
-  /** :return: The six action definitions. */
+  /** :return: The eight action definitions. */
   static definitions() {
+    const none = { type: "object", additionalProperties: false, properties: {} };
     return [
       {
         name: "get_project",
-        description: "Read the project: idea, next_step (follow it), round, checks, current version and the last test failures. Call it first in every turn. Set confirm to true only when the visitor asks to build with the checks shown; it works only while next_step is confirm_checks.",
-        effect: "write",
-        inputSchema: { type: "object", additionalProperties: false, properties: { confirm: { type: "boolean" } } },
+        description: "Read the project: brief, format, audio length, word count, next_step (follow it), round, the current version and its review summary. Call it first in every turn.",
+        effect: "read",
+        inputSchema: none,
         execute: SiteActions.safe(SiteActions.getProject),
       },
       {
-        name: "set_checks",
-        description: "Store the hooks and 3 to 8 acceptance checks for the idea, replacing earlier ones. Call it only when the visitor asks for an app or for changed checks. Refusals give the first problem's path, such as checks[2].steps[0].target.",
-        effect: "write",
+        name: "get_transcript",
+        description: `Read the words of the audio as lines: word number, time, word. Up to ${SiteActions.TRANSCRIPT_MAX} words per call; give from and to (word numbers) to read a part.`,
+        effect: "read",
         inputSchema: {
           type: "object",
           additionalProperties: false,
-          required: ["hooks", "checks"],
           properties: {
-            hooks: { type: "array", maxItems: 30, description: "data-testid names the app must have.", items: { type: "string", maxLength: 40 } },
-            checks: {
-              type: "array",
-              maxItems: 12,
-              items: {
-                type: "object",
-                additionalProperties: false,
-                required: ["id", "title", "steps", "expect"],
-                properties: {
-                  id: { type: "string", maxLength: 40 },
-                  title: { type: "string", maxLength: 140 },
-                  steps: { type: "array", maxItems: 12, items: STEP },
-                  expect: { type: "array", maxItems: 6, items: EXPECTATION },
-                },
-              },
-            },
+            from: { type: "integer", minimum: 0, maximum: 5000 },
+            to: { type: "integer", minimum: 0, maximum: 5000 },
           },
         },
-        execute: SiteActions.safe(SiteActions.setChecks),
+        execute: SiteActions.safe(SiteActions.getTranscript),
       },
       {
-        name: "get_app",
-        description: "Read the current app version's number and full HTML.",
+        name: "get_plan",
+        description: "Read the current version's Scene plan, and each scene as one plain line.",
         effect: "read",
-        inputSchema: { type: "object", additionalProperties: false, properties: {} },
-        execute: SiteActions.safe(SiteActions.getApp),
+        inputSchema: none,
+        execute: SiteActions.safe(SiteActions.getPlan),
       },
       {
-        name: "write_app",
-        description: "Store a whole new app as a new version. Call it only when the visitor asks to build and next_step is write_app or fix_app. Returns the version and size, or why it was refused; nothing is stored then.",
+        name: "write_scenes",
+        description: "Store a whole Scene plan as a new version. Call it only when the visitor asks to build and next_step is write_scenes or fix_scenes. Every word must be in a scene. Returns the version, or the first problem's path; nothing is stored then, and you may try again.",
         effect: "write",
         inputSchema: {
           type: "object",
           additionalProperties: false,
-          required: ["html", "summary"],
+          required: ["plan", "summary"],
           properties: {
-            html: { type: "string", maxLength: AppValidator.MAX_BYTES, description: "One complete HTML document with inline CSS and JS." },
+            plan: {
+              type: "object",
+              additionalProperties: false,
+              required: ["palette", "subtitles", "scenes"],
+              properties: {
+                palette: { type: "string", enum: V.PALETTES },
+                subtitles: SUBTITLES,
+                scenes: { type: "array", minItems: V.SCENES_MIN, maxItems: V.SCENES_MAX, items: SCENE },
+              },
+            },
             summary: SUMMARY,
           },
         },
-        execute: SiteActions.safe(SiteActions.writeApp),
+        execute: SiteActions.safe(SiteActions.writeScenes),
       },
       {
-        name: "edit_app",
-        description: "Store a fixed version by replacing text in the current app. Call it only when the visitor asks to build and next_step is fix_app. Each find must match the current HTML exactly once, or nothing changes.",
+        name: "edit_scenes",
+        description: "Store a fixed version by replacing scenes of the current plan by id, and optionally the palette or the subtitles. Call it only when the visitor asks to build and next_step is fix_scenes. Each scene replaces the one with the same id. Nothing changes if any part is refused.",
         effect: "write",
         inputSchema: {
           type: "object",
           additionalProperties: false,
-          required: ["edits", "summary"],
+          required: ["scenes"],
           properties: {
-            edits: {
+            scenes: { type: "array", minItems: 1, maxItems: 10, items: SCENE },
+            palette: { type: "string", enum: V.PALETTES },
+            subtitles: SUBTITLES,
+            summary: SUMMARY,
+          },
+        },
+        execute: SiteActions.safe(SiteActions.editScenes),
+      },
+      {
+        name: "review_video",
+        description: "Measure the current version in code and store the review. Call it only when the visitor asks to build and next_step is review. Returns whether it is approved and each failed Measurement with its time, what was expected and what was seen.",
+        effect: "write",
+        inputSchema: none,
+        execute: SiteActions.safe(SiteActions.reviewVideo),
+      },
+      {
+        name: "get_review",
+        description: "Read the current review: the Measurements that failed, with time, expected and seen, the ones that passed, and any complaints already saved.",
+        effect: "read",
+        inputSchema: none,
+        execute: SiteActions.safe(SiteActions.getReview),
+      },
+      {
+        name: "save_complaints",
+        description: "Save the Customer's complaints on the current review. Call it only when the visitor asks to build and a review exists. Each complaint names one Measurement that failed; a passed or unknown Measurement is refused and nothing is saved.",
+        effect: "write",
+        inputSchema: {
+          type: "object",
+          additionalProperties: false,
+          required: ["complaints"],
+          properties: {
+            complaints: {
               type: "array",
               minItems: 1,
-              maxItems: 20,
+              maxItems: ProjectStore.COMPLAINTS_MAX,
               items: {
                 type: "object",
                 additionalProperties: false,
-                required: ["find", "replace"],
+                required: ["measurement", "text"],
                 properties: {
-                  find: { type: "string", minLength: 1, maxLength: 4000 },
-                  replace: { type: "string", maxLength: 20000 },
+                  measurement: { type: "string", enum: Measure.KINDS },
+                  text: { type: "string", maxLength: ProjectStore.COMPLAINT_TEXT_MAX },
                 },
               },
             },
-            summary: SUMMARY,
           },
         },
-        execute: SiteActions.safe(SiteActions.editApp),
-      },
-      {
-        name: "run_tests",
-        description: "Test the current version in the sandbox: health checks and acceptance checks, decided in code. Call it only when the visitor asks to build and next_step is run_tests. Returns the pass count and each failure with steps, expected and seen.",
-        effect: "write",
-        timeoutMs: 120000,
-        inputSchema: { type: "object", additionalProperties: false, properties: {} },
-        execute: SiteActions.safe(SiteActions.runTests),
+        execute: SiteActions.safe(SiteActions.saveComplaints),
       },
     ];
   }
@@ -182,7 +207,7 @@ export class SiteActions {
   static safe(fn) {
     return async (args) => {
       try {
-        return await fn(args && typeof args === "object" ? args : {});
+        return await fn(args && typeof args === "object" && !Array.isArray(args) ? args : {});
       } catch (error) {
         console.error(`Site action failed: ${fn.name}`, error);
         return { ok: false, reason: "The studio could not do this. Nothing changed.", field: null };
@@ -191,7 +216,11 @@ export class SiteActions {
   }
 
   static noProject() {
-    return { ok: false, reason: "There is no project yet. Ask the visitor to describe the app they want.", field: "project", next_step: "no_project" };
+    return { ok: false, reason: "There is no project yet. Ask the visitor to add their audio and describe the video.", field: "project", next_step: "no_project" };
+  }
+
+  static noTranscript() {
+    return { ok: false, reason: "The audio has no transcript yet, so there is nothing to plan against.", field: "transcript", next_step: store.nextStep() };
   }
 
   /** Log a refusal, so the visitor sees it in the Activity log. */
@@ -200,148 +229,184 @@ export class SiteActions {
     return result;
   }
 
-  // Actions
-
-  static getProject({ confirm }) {
-    if (confirm !== undefined && typeof confirm !== "boolean") {
-      return { ok: false, reason: "confirm must be true or false.", field: "confirm" };
-    }
-    if (!store.get()) return SiteActions.noProject();
-    let confirmed = false;
-    if (confirm === true) {
-      const r = store.confirmChecks("studio_lead");
-      if (!r.ok) return r;
-      confirmed = true;
-    }
-    return { ok: true, ...(confirmed ? { confirmed } : {}), ...SiteActions.projectView() };
+  static isObject(x) {
+    return !!x && typeof x === "object" && !Array.isArray(x);
   }
 
-  /** What get_project returns: everything but the App's HTML. */
+  // Reading
+
+  static getProject() {
+    if (!store.get()) return SiteActions.noProject();
+    return { ok: true, ...SiteActions.projectView() };
+  }
+
+  /** What get_project returns: the Project without the words or the plan. */
   static projectView() {
     const p = store.get();
-    const step = store.nextStep();
-    if (!p) return { next_step: step };
     const v = store.currentVersion();
-    const report = store.currentReport();
+    const review = store.currentReview();
     return {
-      next_step: step,
-      idea: p.idea,
-      round: p.roundsUsed,
-      round_limit: p.roundLimit,
-      checks_confirmed: p.checksConfirmed,
-      hooks: p.hooks,
-      checks: p.checks.map((c, i) => ({ id: c.id, title: c.title, line: p.lines[i] })),
-      version: v ? { n: v.n, bytes: v.bytes, summary: v.summary } : null,
-      report: report ? { version: report.version, passed: report.passed, total: report.total, failures: SiteActions.failures(report) } : null,
+      next_step: store.nextStep(),
+      brief: p.brief,
+      format: p.format,
+      audio_seconds: p.audio.seconds,
+      words: p.transcript ? p.transcript.words.length : 0,
+      round: store.jobInfo().rounds,
+      round_limit: ProjectStore.JOB_ROUND_LIMIT,
+      version: v ? { n: v.n, summary: v.summary, scenes: v.plan.scenes.length } : null,
+      review: review ? SiteActions.reviewSummary(v.n, review) : null,
     };
   }
 
-  static failures(report) {
-    return report.results.filter((r) => !r.pass).map(({ id, title, steps, expected, seen }) => ({ id, title, steps, expected, seen }));
+  /** The failed Measurements of a review, by kind. */
+  static failures(review) {
+    return review.measurements.filter((m) => !m.pass).map(({ id, time, count, expected, seen }) => ({ id, time, count, expected, seen }));
   }
 
-  static setChecks({ hooks, checks }) {
-    if (!store.get()) return SiteActions.noProject();
-    const r = store.setChecks(hooks, checks, "product_manager");
-    if (!r.ok) return SiteActions.refused("product_manager", "Checks", r);
-    return { ok: true, checks: r.lines, next_step: store.nextStep() };
+  static reviewSummary(version, review) {
+    return { version, approved: review.approved, failed: review.failed, total: review.total, failures: SiteActions.failures(review) };
   }
 
-  static getApp() {
+  static getTranscript({ from, to }) {
+    const p = store.get();
+    if (!p) return SiteActions.noProject();
+    if (!p.transcript) return SiteActions.noTranscript();
+    const words = p.transcript.words;
+    for (const [key, value] of [["from", from], ["to", to]]) {
+      if (value !== undefined && !Number.isInteger(value)) return { ok: false, reason: `${key} must be a whole word number.`, field: key };
+    }
+    const first = from ?? 0;
+    const last = Math.min(to ?? words.length - 1, words.length - 1);
+    if (first < 0 || first >= words.length) {
+      return { ok: false, reason: `from is ${first}, but the transcript has words 0 to ${words.length - 1}.`, field: "from" };
+    }
+    if (last < first) return { ok: false, reason: `to (${last}) comes before from (${first}).`, field: "to" };
+    const end = Math.min(last, first + SiteActions.TRANSCRIPT_MAX - 1);
+    const lines = words.slice(first, end + 1).map((w) => `${w.i} ${SiteActions.time(w.start)} ${w.text}`);
+    return { ok: true, language: p.transcript.language, total: words.length, from: first, to: end, truncated: end < last, lines: lines.join("\n") };
+  }
+
+  /** :return: Seconds as m:ss.cc, such as 0:04.20. */
+  static time(seconds) {
+    const total = Math.round(seconds * 100);
+    const m = Math.floor(total / 6000);
+    const s = (total % 6000) / 100;
+    return `${m}:${s.toFixed(2).padStart(5, "0")}`;
+  }
+
+  static getPlan() {
     if (!store.get()) return SiteActions.noProject();
     const v = store.currentVersion();
-    if (!v) return { ok: false, reason: "There is no app version yet.", field: "version" };
-    return { ok: true, version: v.n, html: v.html };
+    if (!v) return { ok: false, reason: "There is no version yet.", field: "version", next_step: store.nextStep() };
+    return { ok: true, version: v.n, plan: v.plan, lines: v.plan.scenes.map((s) => V.line(s)) };
   }
 
-  static writeApp({ html, summary }) {
-    if (!store.get()) return SiteActions.noProject();
-    const r = store.addVersion(html, summary, "developer");
-    if (!r.ok) return SiteActions.refused("developer", "App", r);
-    return { ...r, next_step: store.nextStep() };
-  }
-
-  static editApp({ edits, summary }) {
+  static getReview() {
     if (!store.get()) return SiteActions.noProject();
     const v = store.currentVersion();
-    if (!v) return { ok: false, reason: "There is no app version to edit yet. Use write_app.", field: "edits" };
-    const edited = SiteActions.applyEdits(v.html, edits);
-    if (!edited.ok) return SiteActions.refused("developer", "Edit", edited);
-    const r = store.addVersion(edited.html, summary, "developer");
-    if (!r.ok) return SiteActions.refused("developer", "Edit", r);
-    return { ...r, next_step: store.nextStep() };
+    const review = store.currentReview();
+    if (!v || !review) return { ok: false, reason: "There is no review of the current version yet. review_video makes it.", field: "review", next_step: store.nextStep() };
+    return {
+      ok: true,
+      ...SiteActions.reviewSummary(v.n, review),
+      passed: review.measurements.filter((m) => m.pass).map((m) => m.id),
+      complaints: review.complaints.map(({ measurement, text }) => ({ measurement, text })),
+    };
   }
 
-  /**
-   * Apply replacements in order. Each find must match the text exactly once at its turn.
-   *
-   * :param html: The current HTML.
-   * :param edits: [{find, replace}].
-   * :return: {ok: true, html} or a refusal naming the edit.
-   */
-  static applyEdits(html, edits) {
-    if (!Array.isArray(edits) || edits.length < 1 || edits.length > 20) {
-      return { ok: false, reason: "edits must list 1 to 20 replacements.", field: "edits" };
-    }
-    let text = html;
-    for (const [i, edit] of edits.entries()) {
-      const field = `edits[${i}].find`;
-      if (!edit || typeof edit.find !== "string" || !edit.find || typeof edit.replace !== "string") {
-        return { ok: false, reason: "Each edit needs find (non-empty text) and replace (text).", field: `edits[${i}]` };
-      }
-      const first = text.indexOf(edit.find);
-      if (first < 0) {
-        return { ok: false, reason: `${field} matches nothing in the current HTML. Copy the text exactly from website_get_app. Nothing changed.`, field };
-      }
-      if (text.indexOf(edit.find, first + 1) >= 0) {
-        const count = text.split(edit.find).length - 1;
-        return { ok: false, reason: `${field} matches ${count} times. Include more of the surrounding text so it matches once. Nothing changed.`, field };
-      }
-      text = text.slice(0, first) + edit.replace + text.slice(first + edit.find.length);
-    }
-    return { ok: true, html: text };
+  // Writing
+
+  static writeScenes({ plan, summary }) {
+    const p = store.get();
+    if (!p) return SiteActions.noProject();
+    if (!p.transcript) return SiteActions.noTranscript();
+    const stepProblem = SiteActions.stepProblem();
+    if (stepProblem) return SiteActions.refused("writer", "Plan", stepProblem);
+    const checked = V.validate(plan, p.transcript);
+    if (!checked.ok) return SiteActions.refused("writer", "Plan", { ok: false, reason: checked.reason, field: checked.field });
+    return SiteActions.store(checked.plan, summary);
   }
 
-  static async runTests() {
+  static editScenes({ scenes, palette, subtitles, summary }) {
     const p = store.get();
     if (!p) return SiteActions.noProject();
     const v = store.currentVersion();
-    if (!v) return { ok: false, reason: "There is no app version to test yet.", field: "version" };
-    if (!p.checksConfirmed) return { ok: false, reason: "The visitor has not confirmed the checks yet.", field: "checks" };
-    const existing = store.currentReport();
-    if (existing) {
-      // The Tester gives the same report for the same version and checks.
-      return { ok: true, already_tested: true, ...SiteActions.reportView(existing) };
-    }
-    const Tester = await SiteActions.loadTester();
-    if (!Tester) {
-      return { ok: false, reason: "Tests run only in the visitor's browser.", field: null };
-    }
-    const report = await Tester.run({ html: v.html, version: v.n, checks: p.checks });
-    const stored = store.setReport(report, "tester");
-    if (!stored.ok) return stored;
-    return { ok: true, ...SiteActions.reportView(report) };
+    if (!v) return { ok: false, reason: "There is no version to edit yet. Use write_scenes.", field: "scenes", next_step: store.nextStep() };
+    const stepProblem = SiteActions.stepProblem();
+    if (stepProblem) return SiteActions.refused("writer", "Edit", stepProblem);
+    const applied = SiteActions.applyEdits(v.plan, scenes, palette, subtitles);
+    if (!applied.ok) return SiteActions.refused("writer", "Edit", applied);
+    const checked = V.validate(applied.plan, p.transcript);
+    if (!checked.ok) return SiteActions.refused("writer", "Edit", { ok: false, reason: checked.reason, field: checked.field });
+    const text = typeof summary === "string" && summary.trim() ? summary : `Changed ${scenes.map((s) => s.id).join(", ")}`;
+    return SiteActions.store(checked.plan, text, "Edit");
   }
 
   /**
-   * The app Tester was removed with the app builder (voice-to-video task 1). Task 7
-   * replaces run_tests with review_video. Until then this returns null, which makes
-   * run_tests answer {ok: false}; the Node test replaces this method with a stand-in.
+   * Apply scene replacements to a copy of a plan.
    *
-   * :return: null.
+   * :return: {ok: true, plan} or a refusal naming the scene.
    */
-  static async loadTester() {
-    return null;
+  static applyEdits(current, scenes, palette, subtitles) {
+    if (!Array.isArray(scenes) || scenes.length < 1 || scenes.length > 10) {
+      return { ok: false, reason: "scenes must list 1 to 10 replacement scenes.", field: "scenes" };
+    }
+    const plan = structuredClone(current);
+    const done = new Set();
+    for (const [i, scene] of scenes.entries()) {
+      const field = `scenes[${i}].id`;
+      if (!SiteActions.isObject(scene) || typeof scene.id !== "string") {
+        return { ok: false, reason: "Each replacement scene needs an id.", field };
+      }
+      const index = plan.scenes.findIndex((s) => s.id === scene.id);
+      if (index < 0) {
+        const ids = plan.scenes.map((s) => s.id).join(", ");
+        return { ok: false, reason: `There is no scene "${scene.id}" in the current plan. Its scenes are: ${ids}. Nothing changed.`, field };
+      }
+      if (done.has(scene.id)) return { ok: false, reason: `The scene "${scene.id}" is replaced twice.`, field };
+      done.add(scene.id);
+      plan.scenes[index] = scene;
+    }
+    if (palette !== undefined) plan.palette = palette;
+    if (subtitles !== undefined) plan.subtitles = subtitles;
+    return { ok: true, plan };
   }
 
-  static reportView(report) {
-    return {
-      version: report.version,
-      passed: report.passed,
-      total: report.total,
-      failures: SiteActions.failures(report),
-      next_step: store.nextStep(),
-    };
+  /** :return: A refusal when the Project's step does not allow a new version, else null. */
+  static stepProblem() {
+    const step = store.nextStep();
+    if (ProjectStore.STORE_STEPS.includes(step)) return null;
+    return { ok: false, reason: ProjectStore.cannotStore(step), field: "step", next_step: step };
+  }
+
+  /** Store a checked plan as a new version. */
+  static store(plan, summary, what = "Plan") {
+    const r = store.addVersion(plan, summary, "writer");
+    if (!r.ok) return SiteActions.refused("writer", what, r);
+    return { ok: true, version: r.version, round: r.round, scenes: plan.scenes.length, next_step: store.nextStep() };
+  }
+
+  static reviewVideo() {
+    const p = store.get();
+    if (!p) return SiteActions.noProject();
+    const v = store.currentVersion();
+    if (!v) return { ok: false, reason: "There is no version to review yet.", field: "version", next_step: store.nextStep() };
+    const existing = store.currentReview();
+    if (existing) {
+      // The same version gives the same Measurements.
+      return { ok: true, already_reviewed: true, ...SiteActions.reviewSummary(v.n, existing), next_step: store.nextStep() };
+    }
+    const measurements = Measure.measure(v.plan, p.transcript, p.format, { seconds: p.audio.seconds });
+    const stored = store.setReview(Measure.review(measurements), "studio");
+    if (!stored.ok) return SiteActions.refused("studio", "Review", stored);
+    return { ok: true, ...SiteActions.reviewSummary(v.n, store.currentReview()), next_step: store.nextStep() };
+  }
+
+  static saveComplaints({ complaints }) {
+    if (!store.get()) return SiteActions.noProject();
+    const r = store.setComplaints(complaints, "customer");
+    if (!r.ok) return SiteActions.refused("customer", "Complaints", r);
+    return { ok: true, saved: r.saved, next_step: store.nextStep() };
   }
 }
 

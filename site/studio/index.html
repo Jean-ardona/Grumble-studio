@@ -109,7 +109,8 @@
           <span class="chip" id="audio-chip"></span>
           <span class="chip chip-accent" id="round-chip"></span>
         </div>
-        <button class="btn" type="button" id="export-btn" disabled title="Export arrives with the video renderer">Export</button>
+        <button class="btn" type="button" id="export-btn" disabled>Export</button>
+        <button class="btn btn-ghost" type="button" id="delete-btn">Delete project</button>
       </div>
       <section id="stage" class="stage-card" aria-label="Your video"></section>
       <section class="team" id="team" aria-label="The team"></section>
@@ -152,6 +153,17 @@
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" stroke-linejoin="round"/></svg>
     Ask the team
   </button>
+
+  <dialog id="delete-dialog" aria-labelledby="delete-title">
+    <form method="dialog">
+      <h2 id="delete-title">Delete this project?</h2>
+      <p>The project, its versions and your audio will be deleted from this browser. This cannot be undone.</p>
+      <div class="dialog-actions">
+        <button class="btn" value="keep" type="submit" autofocus>Keep my project</button>
+        <button class="btn btn-danger" value="delete" type="submit">Delete it</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog id="replace-dialog" aria-labelledby="replace-title">
     <form method="dialog">

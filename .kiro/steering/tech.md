@@ -47,8 +47,9 @@ are the references. Paths below are relative to that repository unless they star
 ## Runtime limits that shape the design
 
 - Per visitor message: at most 4 partner calls, 1 per partner network, 24 agent calls and
-  90 seconds. After 90 s, no new agent or partner call starts. So one round (write or fix the
-  scenes, then review) runs per message, not the whole loop.
+  90 seconds. After 90 s, no new agent or partner call starts. So one runtime turn runs one
+  Round (write or fix the scenes, then review). A Job (one visitor request) is several turns,
+  run by the page: see `creative-autopilot`.
 - `max_steps` per agent invocation: 12 by default.
 - Action data, sly_data included, is capped at **64 KB** (`runtime/actions.js`, `cloneData`).
   A Scene plan stays under 32 KB, and the audio never goes through an action.
@@ -59,6 +60,17 @@ are the references. Paths below are relative to that repository unless they star
   needs data another call writes must come in the next reply. Say so in the instructions.
 - `read` and `write` actions run without a dialog; only `irreversible` actions ask first.
   Show every write in the dashboard, and make file changes undoable.
+
+## Page-level wrappers (creative-autopilot)
+
+- The runtime stays unchanged. After boot, site.js wraps engine.runTurn (the Autopilot: it
+  runs the turns of a Job, stops on a rule, and writes the closing message from stored data)
+  and the model client's chat (the pacer: retries on 429, 5xx and network errors, never on
+  400, 401, 403 or 404, and spaces calls after a 429).
+- The visitor's key is never read or logged by either wrapper. Retries and waits are logged
+  without headers or bodies.
+- Free tier: Gemini's 15 calls per minute is why the pacer exists. A Job of 3 Rounds is about
+  40 to 50 model calls.
 
 ## What the prototype proved (`Grumble-studio/prototype/`)
 

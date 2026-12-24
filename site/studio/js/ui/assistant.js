@@ -76,6 +76,7 @@ export class AssistantView {
     this.el.pill.classList.toggle("needs-key", needsKey);
     this.setNotice(needsKey);
     this.observeBusy();
+    this.labelMessages();
     // The runtime's list of connected actions is for developers: it goes in the drawer.
     const actions = document.querySelector("#agent-app .ns-chat > .ns-action-status");
     if (actions) document.querySelector("#settings-drawer .devview").append(actions);
@@ -110,6 +111,24 @@ export class AssistantView {
       this.el.live.hidden = !busy;
       for (const handler of this.busyHandlers || []) handler(busy);
     }).observe(bar, { attributes: true, attributeFilter: ["data-turn-active"] });
+  }
+
+  /**
+   * Put the sender on each chat message, as data-from, which styles.css draws above it.
+   * The visitor sends the user messages. The Studio Lead is the only agent that talks to
+   * the visitor: Writer and Customer answer the lead, and the page shows their work in
+   * the Team and the Review.
+   */
+  labelMessages() {
+    const msgs = document.querySelector("#ns-msgs");
+    if (!msgs) return;
+    const label = () => {
+      for (const m of msgs.querySelectorAll(".ns-msg:not([data-from]):not(.ns-turn-status)")) {
+        m.dataset.from = m.classList.contains("user") ? "You" : "Studio Lead";
+      }
+    };
+    label();
+    new MutationObserver(label).observe(msgs, { childList: true });
   }
 
   /**

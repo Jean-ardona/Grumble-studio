@@ -247,7 +247,7 @@ first second where it fails), `pass`, and `expected` and `seen` in plain words.
 | `reading_time` | A text other than subtitles stays on screen less than 0.6 s + 0.06 s per character |
 | `text_size` | Subtitles under 4 % of the frame height, other text under 3 % |
 | `contrast` | Text against its background under 4.5:1, or 3:1 for text over 5 % of the height |
-| `safe_zone` | Vertical: an element in the top 10 %, the bottom 22 % (except subtitles above 14 %), or the right 14 % covered by the app buttons |
+| `safe_zone` | Vertical: an element in the top 10 %, the bottom 22 % (except subtitles above 14 %), or the right 14 % covered by the app buttons. The right zone counts between 35 % and 85 % of the height, where the buttons sit; bottom subtitles end 15 % above the frame's edge |
 | `overflow` | A box leaves the frame or a text does not fit its slot |
 | `overlap` | Two texts overlap on screen at the same time |
 | `static` | More than 4 s with nothing entering, changing or lighting up |
@@ -255,6 +255,14 @@ first second where it fails), `pass`, and `expected` and `seen` in plain words.
 
 Per kind, the review keeps the first 5 failures and a count. `approved` is true when no
 Measurement fails. Code decides it.
+
+`measure` returns one Measurement per kind (nine), each with `count` and `failures`
+(`{time, seen}`, the first 5). `Measure.review(measurements)` gives the
+`{approved, failed, total, measurements}` the Project store keeps. Text widths come from
+an estimate (0.58 em per character) unless the caller passes a measuring function. The
+`sunset` palette's second background colour is the dark orange `#9A3412`, so its ink passes
+4.5:1; its accent and soft colours, like `ocean`'s and `lime`'s, can still fail for small
+text on a gradient, which is a real Measurement the Writer can fix.
 
 The Customer words the review: one complaint per failed kind, at most 5, each naming the
 Measurement id it is about. `save_complaints` refuses a complaint that names a passed or

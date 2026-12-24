@@ -13,8 +13,10 @@ horizontal format and downloads the video.
 The team does not build once and stop. A Customer agent, a deliberately picky and impatient
 viewer, reviews each version from measurements made in code, and complains: the subtitles
 run ahead, the text is too small, nothing moves for five seconds. The complaints go back
-to the Writer, who fixes the video. This repeats for up to three rounds, until the Customer
-approves.
+to the Writer, who fixes the video. The visitor does not push this along: they say what
+they want once, the team repeats write, measure and fix by itself (up to three rounds per
+request) until the Customer has nothing left to complain about, and the visitor gets a
+finished video with a short note on anything that could still be better.
 
 Other tools generate a video once. Grumble Studio builds it, gets grumbled at, and fixes
 it, and shows the first version beside the approved one.
@@ -48,11 +50,14 @@ objections visible, specific and a little funny.
 
 - **Code decides, the AI explains.** Timing, drawing, measuring and approval are code.
   Agents write scene plans and words, never code that runs, and never a verdict.
+- **The visitor asks, the team delivers.** The Writer composes animation freely as data: free
+  shapes, strokes that draw themselves, keyframes, loops, transitions, subtitle styles. A wish the
+  vocabulary cannot do is answered straight, never faked.
 - **Everything is visible.** The Activity log shows what each agent did and which Project
   data it changed. Nothing happens off screen.
 - **The visitor stays in control.** The audio never leaves their browser. Their key stays in
-  their browser. They move the work forward with a click, and can always type their own
-  request.
+  their browser. They ask for what they imagine in their own words, and the team does it
+  or says plainly what it could not do. They can stop the work at any time.
 - **A small thing that works beats a big thing that is half broken.**
 - **Distinctive, non-generic visual design.** One dark theme with a voice: grumpy, warm,
   funny.
@@ -60,7 +65,7 @@ objections visible, specific and a little funny.
 ## The website
 
 - A start screen: bring an audio, say what the video is about, choose the format.
-- A workspace: the chat fixed on the left with one-click actions; on the right the player,
+- A workspace: the chat fixed on the left, with one line of plain progress while the team works and no step buttons; on the right the player,
   the transcript, the review, the versions and the team.
 - A before and after view: the first version, the complaints, the approved version.
 - Export as MP4, or WebM where the browser cannot record MP4.

@@ -5,22 +5,37 @@
 //
 // The table below is the one place to change when the steps change.
 
-/** next_step → buttons. say: send it. prefill: put it in the box for the visitor to finish. */
+/**
+ * next_step -> buttons, from design.md. say: send it. prefill: put it in the box for the
+ * visitor to finish. click: press that page button (Export, which task 10 enables).
+ */
 export const ACTIONS = {
-  write_checks: [{ label: "Start the team", say: "Go on.", primary: true }],
-  confirm_checks: [
-    { label: "Build it", say: "Build it.", primary: true },
+  write_scenes: [{ label: "Make the video", say: "Make the video.", primary: true }],
+  review: [{ label: "Review it", say: "Review it.", primary: true }],
+  fix_scenes: [
+    { label: "Next round", say: "Go on with the next round.", primary: true },
     { label: "Change something", prefill: "I want to change: " },
   ],
-  write_app: [{ label: "Build it", say: "Build it.", primary: true }],
-  run_tests: [{ label: "Run the tests", say: "Go on.", primary: true }],
-  fix_app: [{ label: "Next round", say: "Go on with the next round.", primary: true }],
   wait_for_visitor: [
     { label: "Next round", say: "Go on with the next round.", primary: true },
     { label: "Change something", prefill: "I want to change: " },
   ],
-  done: [{ label: "Change something", prefill: "I want to change: " }],
-  round_limit: [{ label: "Change something", prefill: "I want to change: " }],
+  approved: [
+    { label: "Export", click: "#export-btn", primary: true },
+    { label: "Change something", prefill: "I want to change: " },
+  ],
+  by_wish: [
+    { label: "Export", click: "#export-btn", primary: true },
+    { label: "Change something", prefill: "I want to change: " },
+  ],
+  project_limit: [
+    { label: "Export", click: "#export-btn", primary: true },
+    { label: "Change something", prefill: "I want to change: " },
+  ],
+  job_limit: [
+    { label: "Export", click: "#export-btn", primary: true },
+    { label: "Change something", prefill: "I want to change: " },
+  ],
 };
 
 /**
@@ -63,8 +78,14 @@ export class QuickActions {
       b.type = "button";
       b.className = `btn btn-sm${a.primary ? " btn-primary" : ""}`;
       b.textContent = a.label;
-      b.disabled = this.busy && !a.prefill;
-      b.addEventListener("click", () => (a.say ? this.assistant.send(a.say) : this.assistant.prefill(a.prefill, true)));
+      const target = a.click ? document.querySelector(a.click) : null;
+      b.disabled = a.click ? !target || target.disabled : this.busy && !a.prefill;
+      if (a.click && b.disabled) b.title = "Export is not ready yet";
+      b.addEventListener("click", () => {
+        if (a.click) document.querySelector(a.click)?.click();
+        else if (a.say) this.assistant.send(a.say);
+        else this.assistant.prefill(a.prefill, true);
+      });
       return b;
     }));
   }

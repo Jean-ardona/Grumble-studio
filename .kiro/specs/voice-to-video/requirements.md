@@ -23,6 +23,9 @@ Decisions taken before this spec:
 - The video is exported as MP4 where the browser can record it, and WebM otherwise.
 - Agents write data, code does the work. No agent writes code that runs.
 
+**Changed by `creative-autopilot`:** requirements 4.2, 7.1, 7.3, 7.4, 7.5, 7.6, 8.1 and 8.2 are
+replaced there. The rest stands.
+
 ## Glossary
 
 - **Studio**: the Grumble Studio website and its agent network.

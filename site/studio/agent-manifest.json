@@ -8,11 +8,11 @@
       "description": "Bring a voice recording; a small team of agents plans animated scenes around every word, code draws the video, and a picky customer sends it back until it is good.",
       "tags": ["agentified-website", "app-builder"],
       "sample_queries": [
-        "A to-do list for my hardware shop's orders.",
-        "Build it.",
+        "Make the video.",
         "Go on with the next round.",
-        "Add a check that orders can be deleted.",
-        "Make it a shop with online payments and customer accounts."
+        "Make the subtitles bigger.",
+        "Use the ocean palette.",
+        "Why did the customer complain?"
       ]
     }
   ],
@@ -60,6 +60,6 @@
     "version": 1,
     "module": "./site-actions.js",
     "bridge": "./bridge/action-bridge.html",
-    "agentTools": ["get_project", "set_checks", "get_app", "write_app", "edit_app", "run_tests"]
+    "agentTools": ["get_project", "get_transcript", "get_plan", "write_scenes", "edit_scenes", "review_video", "get_review", "save_complaints"]
   }
 }

@@ -48,22 +48,22 @@ function storeAt(step) {
   assert.equal(s.addVersion(PLAN, "Third").ok, true);
   s.setReview(review(2));
   s.beginTurn();
-  assert.equal(step, "round_limit");
+  assert.equal(step, "job_limit");
   return s;
 }
 
 test("next_step: every row of the table", () => {
-  for (const step of ["no_project", "transcribe", "write_scenes", "review", "approved", "wait_for_visitor", "fix_scenes", "round_limit"]) {
+  for (const step of ["no_project", "transcribe", "write_scenes", "review", "approved", "wait_for_visitor", "fix_scenes", "job_limit"]) {
     assert.equal(storeAt(step).nextStep(), step, step);
   }
 });
 
-test("next_step: approved wins over the Round limit, and the limit over waiting", () => {
-  const s = storeAt("round_limit");
-  assert.equal(s.nextStep(), "round_limit");
+test("next_step: approved wins over the Job limit, and the limit over waiting", () => {
+  const s = storeAt("job_limit");
+  assert.equal(s.nextStep(), "job_limit");
   s.beginTurn();
   s.makeCurrent(1);
-  assert.equal(s.nextStep(), "round_limit");
+  assert.equal(s.nextStep(), "job_limit");
   const a = storeAt("approved");
   assert.equal(a.nextStep(), "approved");
 });
@@ -113,7 +113,7 @@ test("editWord: changes the text, never the times", () => {
 });
 
 test("addVersion: only in write_scenes and fix_scenes, one Round per turn", () => {
-  for (const step of ["no_project", "transcribe", "review", "approved", "wait_for_visitor", "round_limit"]) {
+  for (const step of ["no_project", "transcribe", "review", "approved", "wait_for_visitor", "job_limit"]) {
     const r = storeAt(step).addVersion(PLAN, "x");
     assert.equal(r.ok, false, step);
     assert.equal(r.field, step === "no_project" ? "project" : "step", step);
@@ -141,8 +141,8 @@ test("addVersion: refuses a bad summary or plan and changes nothing", () => {
   assert.equal(s.get().roundsUsed, 0);
 });
 
-test("the Round limit: three Rounds, then round_limit", () => {
-  const s = storeAt("round_limit");
+test("the Job limit: three Rounds, then job_limit", () => {
+  const s = storeAt("job_limit");
   assert.equal(s.get().roundsUsed, 3);
   assert.equal(s.roundLabel(), "Round 3 of 3");
   assert.equal(s.addVersion(PLAN, "fourth").field, "step");
@@ -167,10 +167,12 @@ test("makeCurrent: an earlier version becomes current, and its review decides th
   assert.equal(s.makeCurrent(1).ok, true);
   assert.equal(s.get().current, 1);
   assert.equal(s.get().roundOpen, false);
-  assert.equal(s.nextStep(), "wait_for_visitor");
+  assert.equal(s.get().job.open, false, "the approval closed the Job");
+  assert.equal(s.nextStep(), "job_limit", "a closed Job does not go on by itself");
   assert.equal(s.makeCurrent(7).ok, false);
+  assert.equal(s.openJob("Make the title bigger").ok, true);
   s.beginTurn();
-  assert.equal(s.nextStep(), "fix_scenes");
+  assert.equal(s.nextStep(), "fix_scenes", "the next Job starts from the version made current");
 });
 
 test("a reload keeps the Project", () => {
@@ -224,4 +226,126 @@ test("a failed save keeps the Project for this tab and says so", () => {
   assert.equal(s.create(NEW).ok, true);
   assert.match(s.saveError, /this tab only/);
   assert.equal(s.nextStep(), "transcribe");
+});
+
+test("create opens Job 1 with the brief as its wish", () => {
+  const s = storeAt("transcribe");
+  assert.deepEqual(s.jobInfo(), { n: 1, wish: NEW.brief, rounds: 0, limit: 3, open: true, ended: null });
+  assert.equal(s.roundLabel(), "");
+});
+
+test("a Job counts its Rounds, and approval or the limit closes it", () => {
+  const s = storeAt("write_scenes");
+  s.addVersion(PLAN, "First");
+  assert.equal(s.jobInfo().rounds, 1);
+  s.setReview(review(0));
+  assert.deepEqual([s.jobInfo().open, s.jobInfo().ended, s.nextStep()], [false, "approved", "approved"]);
+  const l = storeAt("job_limit");
+  assert.deepEqual([l.jobInfo().rounds, l.jobInfo().open, l.jobInfo().ended], [3, false, "job_limit"]);
+  assert.equal(l.roundLabel(), "Round 3 of 3");
+});
+
+test("openJob: a wish is applied even to an approved video, then Rounds count from 0", () => {
+  const s = storeAt("approved");
+  assert.equal(s.openJob("").field, "wish");
+  assert.equal(s.openJob("x".repeat(501)).field, "wish");
+  assert.deepEqual(s.openJob("No subtitles, please"), { ok: true, job: 2 });
+  assert.deepEqual(s.jobInfo(), { n: 2, wish: "No subtitles, please", rounds: 0, limit: 3, open: true, ended: null });
+  assert.equal(s.get().job.fromVersion, 1);
+  assert.equal(s.nextStep(), "wait_for_visitor", "a Round already ended in this turn");
+  s.beginTurn();
+  assert.equal(s.nextStep(), "fix_scenes");
+  assert.equal(s.addVersion(PLAN, "No subtitles").ok, true);
+  assert.deepEqual([s.get().roundsUsed, s.jobInfo().rounds], [2, 1]);
+});
+
+test("openJob: refused without a transcript or a version, and it closes an open Job as stopped", () => {
+  assert.equal(storeAt("no_project").openJob("x").field, "project");
+  assert.equal(storeAt("transcribe").openJob("x").field, "transcript");
+  assert.equal(storeAt("write_scenes").openJob("x").field, "version");
+  const s = storeAt("fix_scenes");
+  assert.equal(s.openJob("Another idea").ok, true);
+  assert.equal(s.get().job.n, 2);
+  assert.equal(s.get().log.some((e) => /Job 1 ended: stopped/.test(e.what)), false, "closing for a new Job is silent");
+});
+
+test("the Job limit holds per Job: a new Job gets three more Rounds", () => {
+  const s = storeAt("job_limit");
+  assert.equal(s.addVersion(PLAN, "fourth").field, "step");
+  s.beginTurn();
+  assert.equal(s.openJob("Try a calmer palette").ok, true);
+  s.beginTurn();
+  assert.equal(s.addVersion(PLAN, "Fourth").ok, true);
+  assert.equal(s.get().roundsUsed, 4);
+});
+
+test("the Project limit: 12 Rounds, then project_limit and no new Job", () => {
+  const s = storeAt("approved");
+  s.get().roundsUsed = 12;
+  assert.equal(s.nextStep(), "approved", "approval still wins");
+  assert.equal(s.openJob("More").field, "limit");
+  const f = storeAt("fix_scenes");
+  f.get().roundsUsed = 12;
+  assert.equal(f.nextStep(), "project_limit");
+  assert.equal(f.addVersion(PLAN, "x").field, "step");
+});
+
+test("byWish: failures caused by the wish end the Job as by_wish, and are still failures", () => {
+  const s = storeAt("write_scenes");
+  s.addVersion(PLAN, "First");
+  s.setReview(review(2));
+  s.beginTurn();
+  assert.equal(s.addVersion(PLAN, "Second", "writer", { byWish: ["nope"] }).field, "byWish[0]", "m0 and m1 failed, not nope");
+  assert.equal(s.addVersion(PLAN, "Second", "writer", { byWish: ["m0", "m1"], unmet: [{ wish: "3D mango", why: "no 3D yet" }] }).ok, true);
+  assert.deepEqual(s.currentVersion().byWish, ["m0", "m1"]);
+  assert.deepEqual(s.currentVersion().unmet, [{ wish: "3D mango", why: "no 3D yet" }]);
+  s.setReview(review(2));
+  assert.equal(s.nextStep(), "by_wish");
+  assert.equal(s.jobInfo().ended, "by_wish");
+  assert.equal(s.currentReview().approved, false, "the Measurements still fail");
+});
+
+test("byWish does not end the Job while a failure is not on it", () => {
+  const s = storeAt("write_scenes");
+  s.addVersion(PLAN, "First");
+  s.setReview(review(3));
+  s.beginTurn();
+  s.addVersion(PLAN, "Second", "writer", { byWish: ["m0"] });
+  s.setReview(review(3));
+  assert.equal(s.nextStep(), "wait_for_visitor");
+  assert.equal(s.jobInfo().open, true);
+});
+
+test("addVersion refuses bad unmet notes and changes nothing", () => {
+  const s = storeAt("write_scenes");
+  assert.equal(s.addVersion(PLAN, "x", "writer", { unmet: [{ wish: "a", why: "" }] }).field, "unmet[0]");
+  assert.equal(s.addVersion(PLAN, "x", "writer", { unmet: Array(4).fill({ wish: "a", why: "b" }) }).field, "unmet");
+  assert.equal(s.addVersion(PLAN, "x", "writer", { byWish: ["static"] }).field, "byWish[0]", "no review yet, so nothing failed");
+  assert.deepEqual([s.get().versions.length, s.get().roundsUsed, s.jobInfo().rounds], [0, 0, 0]);
+});
+
+test("endJob: stopped and provider close the Job; closing twice is fine; a bad reason is refused", () => {
+  const s = storeAt("fix_scenes");
+  assert.equal(s.endJob("nonsense").field, "reason");
+  assert.equal(s.endJob("stopped").ok, true);
+  assert.equal(s.jobInfo().ended, "stopped");
+  assert.equal(s.endJob("provider").ok, true);
+  assert.equal(s.jobInfo().ended, "stopped", "the first reason stays");
+  assert.equal(s.nextStep(), "job_limit");
+});
+
+test("a Project saved before Jobs opens Job 1 with its Rounds, and a wish keeps no key", () => {
+  const storage = new MemoryStorage();
+  const a = makeStore(storage);
+  a.create(NEW);
+  a.setTranscript(TRANSCRIPT);
+  a.addVersion(PLAN, "First");
+  const old = JSON.parse(storage.getItem(ProjectStore.STORAGE_KEY));
+  delete old.job;
+  storage.setItem(ProjectStore.STORAGE_KEY, JSON.stringify(old));
+  const b = makeStore(storage);
+  assert.deepEqual(b.jobInfo(), { n: 1, wish: NEW.brief, rounds: 1, limit: 3, open: true, ended: null });
+  b.setReview(review(0));
+  assert.equal(b.openJob("Use my key AIzaSyA1234567890abcdefghijklmnopqrstuv please").ok, true);
+  assert.equal(JSON.stringify(b.get()).includes("AIzaSy"), false);
 });

@@ -53,7 +53,7 @@ export async function openSite({ port = 8095, devtools = 9340, path = "/", chrom
     const origin = `http://127.0.0.1:${port}`;
     await waitFor(`${origin}/agent-manifest.json`);
     children.push(spawn(chromePath, ["--headless=new", `--remote-debugging-port=${devtools}`, `--user-data-dir=${profile}`,
-      "--no-first-run", "--no-default-browser-check", `--window-size=${width},${height}`, "about:blank"], { stdio: "ignore" }));
+      "--no-first-run", "--no-default-browser-check", "--autoplay-policy=no-user-gesture-required", `--window-size=${width},${height}`, "about:blank"], { stdio: "ignore" }));
     await waitFor(`http://127.0.0.1:${devtools}/json/version`);
     let target;
     for (let i = 0; i < 50 && !target; i++) {

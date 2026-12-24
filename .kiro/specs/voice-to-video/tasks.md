@@ -4,6 +4,10 @@ Each task ends with something that runs. Work in order. The site is in `site/stu
 commands run from `Grumble-studio/`; `SKILL` means `../agentic-web-main/skills/agentify-website`.
 Few credits: no tests beyond those a task names.
 
+**Paused after task 10 for `creative-autopilot`**, which replaces requirements 4.2, 7.1, 7.3 to 7.6,
+8.1 and 8.2 (no step buttons, Jobs, a richer vocabulary). Do that spec's tasks, then come back
+here for task 10's check by hand, 12 and 13. Task 11 is replaced by that spec's task 10.
+
 - [x] 1. Clear out the app builder
   - Delete the files listed under "Removed in task 1" in `design.md`, and their tests. The
     check vocabulary and the app validator stay until tasks 2 and 7 remove their last users.
@@ -12,7 +16,7 @@ Few credits: no tests beyond those a task names.
   - `node --test site/studio/tests/` passes with what is left; the page still loads.
   - _Requirements: 11.3_
 
-- [ ] 2. Project store v2 and audio store
+- [x] 2. Project store v2 and audio store
   - Rewrite `js/project-store.js` for the Project in design "Project data": brief, format,
     audio meta, transcript, versions with reviews, Rounds, turns, log, and the `next_step`
     table. Write `js/audio-store.js` (IndexedDB).
@@ -39,7 +43,7 @@ Few credits: no tests beyond those a task names.
   - Unit tests: a valid plan accepted; each refusal reached once; plain lines.
   - _Requirements: 4.2, 4.3_
 
-- [ ] 5. Layout, Renderer and player
+- [x] 5. Layout, Renderer and player
   - Write `js/layout.js` and `js/renderer.js` as in design "Layout and Renderer", and the
     player on the stage: play, pause, seek, current word, vertical and horizontal.
   - The stage shows the simulated build while the team works and the player once a version
@@ -48,13 +52,13 @@ Few credits: no tests beyond those a task names.
   - By hand: a hand-written plan over a real recording looks right in both formats.
   - _Requirements: 5.1, 5.2, 5.3, 5.4_
 
-- [ ] 6. Measurements
+- [x] 6. Measurements
   - Write `js/measure.js` with every kind in design "Measurements and review".
   - Unit tests: for each kind, one plan that fails it with the right time; one plan that
     passes them all.
   - _Requirements: 6.1, 6.3, 6.5_
 
-- [ ] 7. Site actions
+- [x] 7. Site actions
   - Replace the actions in `site-actions.js` with the eight in design "Site actions", list
     them in `actions.agentTools`, as thin wrappers over tasks 2, 4 and 6. Delete
     `js/check-vocabulary.js`, `js/app-validator.js` and their unit tests.
@@ -63,7 +67,7 @@ Few credits: no tests beyond those a task names.
     `save_complaints` refuses a passed Measurement.
   - _Requirements: 4.3, 4.4, 4.5, 6.2, 6.5, 11.4_
 
-- [ ] 8. Agent network
+- [x] 8. Agent network
   - Rewrite `grumble_studio.hocon`: `studio_lead`, `writer` and `customer`, their tools,
     the shared rules, the Writer's short vocabulary, the Customer's character. Each agent
     under 5,000 characters. The lead reports only what tool results say (fix the false
@@ -73,7 +77,7 @@ Few credits: no tests beyond those a task names.
     Round on the scripted model, from transcript to review, ending at `wait_for_visitor`.
   - _Requirements: 4.1, 6.2, 7.1, 7.2, 7.7, 11.1, 11.3_
 
-- [ ] 9. Workspace with real data
+- [x] 9. Workspace with real data
   - Quick actions from the new step table; team rows lit from the trace (which agent
     runs now); each chat message labelled with its agent; the review card (verdict stamp,
     complaints, Measurement behind each, "jump to 0:12"); Round chip; Activity log, newest

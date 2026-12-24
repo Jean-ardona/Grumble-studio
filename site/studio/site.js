@@ -7,6 +7,13 @@ import { WorkView } from "./js/ui/work.js";
 import { TranscriptView } from "./js/ui/transcript.js";
 import { AssistantView } from "./js/ui/assistant.js";
 import { QuickActions } from "./js/ui/actions.js";
+import { ReviewView } from "./js/ui/review.js";
+import { ActivityView } from "./js/ui/activity.js";
+import { VersionsView } from "./js/ui/versions.js";
+import { Compare } from "./js/ui/compare.js";
+import { ExportView } from "./js/ui/export.js";
+import { ModelPacer } from "./js/model-pacer.js";
+import { AgentTrace } from "./js/ui/agent-trace.js";
 
 /**
  * Mounts the page and the runtime, and moves between the Start screen and the Workspace.
@@ -30,8 +37,22 @@ export class StudioMount {
     StudioMount.assistant = new AssistantView();
     StudioMount.actions = new QuickActions(store, StudioMount.assistant);
     StudioMount.start = new StartView(store, (request) => StudioMount.startProject(request));
-    StudioMount.work = new WorkView(store);
+    StudioMount.work = new WorkView(store, () => StudioMount.audio);
+    StudioMount.versions = new VersionsView(store, StudioMount.work);
+    StudioMount.compare = new Compare(store, () => StudioMount.audio);
+    StudioMount.exporter = new ExportView(store, () => StudioMount.audio, () => {
+      StudioMount.work.player.audio.pause();
+      StudioMount.compare.audio.pause();
+    });
+    // One sound at a time.
+    StudioMount.work.player.audio.addEventListener("play", () => StudioMount.compare.audio.pause());
+    StudioMount.compare.audio.addEventListener("play", () => StudioMount.work.player.audio.pause());
+    document.querySelector("#delete-btn").addEventListener("click", () => StudioMount.confirmDelete());
+    StudioMount.assistant.watchBusy((busy) => { document.querySelector("#delete-btn").disabled = busy; });
+    StudioMount.review = new ReviewView(store, (time) => StudioMount.work.jumpTo(time));
     StudioMount.transcript = new TranscriptView(store, () => StudioMount.audio);
+    StudioMount.activity = new ActivityView(store);
+    StudioMount.agentTrace = new AgentTrace(store, (name) => StudioMount.work.setActiveAgent(name));
     StudioMount.assistant.watchBusy((busy) => StudioMount.work.setWorking(busy));
 
     document.querySelector("#logo").addEventListener("click", (e) => {
@@ -53,7 +74,10 @@ export class StudioMount {
     StudioMount.show(store.get() ? "workspace" : "start");
     // For the browser checks in tests/.
     window.__studio = { store, show: StudioMount.show, work: StudioMount.work, mount: StudioMount };
-    StudioMount.restoreAudio().then(() => StudioMount.transcript.render());
+    StudioMount.restoreAudio().then(() => {
+      StudioMount.transcript.render();
+      StudioMount.work.render();
+    });
   }
 
   /**
@@ -104,6 +128,29 @@ export class StudioMount {
   }
 
   /**
+   * Ask, then delete the Project and its audio from this browser.
+   */
+  static confirmDelete() {
+    const p = store.get();
+    const dialog = document.querySelector("#delete-dialog");
+    if (!p || !dialog) return;
+    dialog.returnValue = "";
+    dialog.addEventListener("close", async () => {
+      if (dialog.returnValue !== "delete") return;
+      StudioMount.exporter.controller?.abort();
+      StudioMount.work.player.audio.pause();
+      StudioMount.compare.audio.pause();
+      if (StudioMount.audio?.url) URL.revokeObjectURL(StudioMount.audio.url);
+      StudioMount.audio = null;
+      store.deleteProject();
+      await StudioMount.audioStore.delete(p.id).catch(() => {});
+      StudioMount.assistant.newChat();
+      StudioMount.exporter.say("");
+    }, { once: true });
+    dialog.showModal();
+  }
+
+  /**
    * After a reload, read the Project's audio back from the audio store.
    *
    * :return: True when the audio is back in StudioMount.audio.
@@ -148,12 +195,15 @@ export class StudioMount {
     try {
       // Loaded here, so a missing or broken runtime is reported too.
       const { boot } = await import("./runtime/index.js");
+      const { LlmClient } = await import("./runtime/llm.js");
+      StudioMount.pacer = ModelPacer.install(LlmClient, { onEvent: (e) => StudioMount.onPacer(e) });
       const booted = await boot("#agent-app", {
         originUrl: siteBase,
         sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
       });
       StudioMount.engine = booted.engine;
       StudioMount.countTurns(booted.engine);
+      StudioMount.agentTrace.watch(booted.engine.trace);
       const needsKey = StudioMount.needsKey(booted.engine);
       StudioMount.assistant?.connected(needsKey);
       StudioMount.actions?.mount();
@@ -167,6 +217,22 @@ export class StudioMount {
       console.error("Assistant startup failed", error);
       return null;
     }
+  }
+
+  /**
+   * A retry or a pause of the model pacer: one trace note and one Activity log entry, with
+   * the status and the wait only, never the provider's reply or the key.
+   *
+   * :param e: {kind, status, network, seconds, attempt}.
+   */
+  static onPacer(e) {
+    StudioMount.engine?.trace.note("pacer", { status: e.status, seconds: e.seconds, attempt: e.attempt, pace: e.kind === "pace" });
+    let text;
+    if (e.kind === "pace") text = `Pausing ${e.seconds} s to stay under the AI provider's rate limit.`;
+    else if (e.network) text = `Could not reach the AI provider. Trying again in ${e.seconds} s.`;
+    else if (e.status === 429) text = `The AI provider asked us to slow down (429). Trying again in ${e.seconds} s.`;
+    else text = `The AI provider is busy (${e.status}). Trying again in ${e.seconds} s.`;
+    store.addLog("studio", text);
   }
 
   /**

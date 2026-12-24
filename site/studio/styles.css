@@ -346,3 +346,49 @@ dialog p { color: var(--ink-mid); margin: 10px 0 20px; overflow-wrap: anywhere; 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Player: the real video on the stage once a version exists (task 5) */
+.player { display: grid; justify-items: center; gap: 12px; width: 100%; }
+.player[hidden] { display: none; }
+.player .device canvas { display: block; width: 100%; height: 100%; border-radius: 32px; cursor: pointer; background: #05030C; }
+.player .device.horizontal canvas { border-radius: 15px; }
+.player-bar { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 520px; }
+.player-bar input[type="range"] { flex: 1; min-width: 0; accent-color: var(--lime); }
+.player-word { min-height: 1.6em; margin: 0; font-weight: 700; color: var(--lime); }
+.stage-card.has-video .phases, .stage-card.has-video .note { display: none; }
+
+/* Task 9: labels on chat messages, the Review card and the Activity log */
+#agent-app .ns-msg[data-from]::before { content: attr(data-from); display: block; margin-bottom: 4px; font-size: 11.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; white-space: normal; color: var(--lime); }
+#agent-app .ns-msg.user[data-from]::before { color: #1B1030; opacity: .8; }
+.review-card, .activity-card { margin-top: 20px; padding: 24px 28px; border-radius: var(--radius); background: rgba(23, 17, 40, .72); border: 1px solid var(--line); backdrop-filter: blur(14px); box-shadow: var(--shadow); }
+.rv-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.stamp { display: inline-block; padding: 4px 14px; border: 2px solid currentColor; border-radius: 8px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: 13px; transform: rotate(-3deg); }
+.stamp-ok { color: var(--ok); }
+.stamp-bad { color: var(--bad); }
+.stamp-wait { color: var(--warn); }
+.rv-source, .rv-empty { margin: 0 0 10px; color: var(--ink-mid); }
+.rv-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.rv-item { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; padding: 12px 14px; border-radius: 14px; background: var(--panel); }
+.rv-text { margin: 0 0 4px; font-weight: 600; }
+.rv-why { margin: 0; font-size: 12.5px; color: var(--ink-soft); }
+.rv-why code { margin-right: 6px; padding: 1px 6px; border-radius: 6px; background: rgba(0, 0, 0, .35); color: var(--lime); }
+.activity-card summary { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.activity-card summary h2 { font-size: 18px; margin: 0; }
+.act-list { list-style: none; margin: 14px 0 0; padding: 0; max-height: 320px; overflow: auto; display: grid; gap: 6px; font-size: 13.5px; }
+.act-list li { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 10px; align-items: baseline; }
+.act-list time { color: var(--ink-soft); }
+.act-list small { grid-column: 3; color: var(--ink-soft); }
+/* Task 10: versions, before and after, export, delete */
+.versions-card, .compare-card { margin-top: 20px; padding: 24px 28px; border-radius: var(--radius); background: rgba(23, 17, 40, .72); border: 1px solid var(--line); backdrop-filter: blur(14px); box-shadow: var(--shadow); }
+.versions-card h2, .compare-card h2 { font-size: 18px; margin: 0 0 14px; }
+.ver-list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.ver-list li { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ver-list .btn[aria-pressed="true"] { border-color: var(--lime); color: var(--lime); background: rgba(198, 244, 50, .1); }
+.ver-note { color: var(--ink-mid); font-size: 13.5px; }
+.cmp-pair { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; margin-bottom: 14px; }
+.cmp-pair figure { margin: 0; display: grid; gap: 8px; justify-items: center; }
+.cmp-pair canvas { display: block; max-width: 100%; height: auto; border-radius: 14px; background: #05030C; border: 1px solid var(--line); }
+.cmp-pair figcaption { font-size: 13px; font-weight: 600; color: var(--ink-mid); }
+.compare-card .player-bar { max-width: none; }
+.export-status { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: var(--panel); font-size: 14px; }
+.export-status progress { flex: 1 1 160px; min-width: 120px; accent-color: var(--lime); }
